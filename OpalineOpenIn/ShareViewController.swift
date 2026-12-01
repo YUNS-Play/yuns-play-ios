@@ -21,7 +21,7 @@ private protocol URLOpening {
     )
 }
 
-/// Share-sheet entry: rewrites the shared youtube.com link to `ytlite://`
+/// Share-sheet entry: rewrites the shared youtube.com link to `yunsplay://`
 /// and hands it to Opaline. No UI — it opens the app and dismisses itself.
 final class ShareViewController: UIViewController {
     private var didFinish = false
@@ -58,14 +58,14 @@ final class ShareViewController: UIViewController {
     private func deepLink(for url: URL) -> URL? {
         let list = YouTubeLinkParser.playlistId(from: url)
         guard let videoId = YouTubeLinkParser.videoId(from: url) else {
-            return list.flatMap { URL(string: "ytlite://playlist?list=\($0)") }
+            return list.flatMap { URL(string: "yunsplay://playlist?list=\($0)") }
         }
         let playlist = list.map { "&list=\($0)" } ?? ""
         let seconds = YouTubeLinkParser.startSeconds(from: url)
         let timecode = seconds.map { "&t=\(Int($0))" } ?? ""
         let shorts = YouTubeLinkParser.isShort(url) ? "&shorts=1" : ""
         return URL(
-            string: "ytlite://watch?v=\(videoId)" + timecode + shorts + playlist
+            string: "yunsplay://watch?v=\(videoId)" + timecode + shorts + playlist
         )
     }
 
