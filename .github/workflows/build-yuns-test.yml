@@ -1,0 +1,79 @@
+
+name: YUNS Play - Test Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Show build environment
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install SwiftLint 0.63.3
+        run: |
+          curl -fSL --retry 3 \
+            -o "$RUNNER_TEMP/swiftlint.zip" \
+            https://github.com/realm/SwiftLint/releases/download/0.63.3/portable_swiftlint.zip
+
+          unzip -oq "$RUNNER_TEMP/swiftlint.zip" \
+            -d "$RUNNER_TEMP/swiftlint"
+
+          sudo install -m 755 \
+            "$RUNNER_TEMP/swiftlint/swiftlint" \
+            "$(brew --prefix)/bin/swiftlint"
+
+          swiftlint version
+
+      - name: Install ldid-procursus
+        run: |
+          brew unlink ldid 2>/dev/null || true
+          brew install ldid-procursus
+          ldid 2>&1 | head -1
+
+      - name: Configure test build
+        run: |
+          cp Config/Local.xcconfig.example Config/Local.xcconfig
+
+          sed -i '' '/^APP_MANIFEST_URL/d' Config/Local.xcconfig
+
+          printf 'APP_MANIFEST_URL = https:/$()/raw.githubusercontent.com/%s/main/source/apps.json\n' \
+            "$GITHUB_REPOSITORY" >> Config/Local.xcconfig
+
+      - name: Build original Opaline IPA
+        env:
+          IPA_VERSION: "1.12.0"
+          BUILD_NUMBER: ${{ github.run_number }}
+          UPDATE_SOURCE: "0"
+          XCODEBUILD_EXTRA_ARGS: CODE_SIGNING_ALLOWED=NO
+        run: |
+          bash ./make_ipa.sh
+
+      - name: Verify IPA package
+        run: |
+          ls -lh Opaline_1.12.0.ipa
+          unzip -t Opaline_1.12.0.ipa
+          shasum -a 256 Opaline_1.12.0.ipa
+
+      - name: Upload test IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: YUNS-Play-Baseline-IPA
+          path: Opaline_1.12.0.ipa
+          if-no-files-found: error
+          retention-days: 7
