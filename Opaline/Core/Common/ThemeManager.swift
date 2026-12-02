@@ -181,43 +181,95 @@ class ThemeManager {
         RunLoop.main.add(timer, forMode: .common)
         boundaryTimer = timer
     }
-
+    private static func color(_ hex: UInt32) -> UIColor {
+    return UIColor(
+        red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+        green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+        blue: CGFloat(hex & 0xFF) / 255.0,
+        alpha: 1.0
+    )
+    }
+    
     private func rebuildCache() {
         let dark = isDark
         resolvedDark = dark
-        background    = dark ? .black : UIColor(white: 0.96, alpha: 1)
-        surface       = dark ? UIColor(white: 0.1, alpha: 1) : .white
-        primaryText   = dark ? .white : UIColor(white: 0.1, alpha: 1)
-        secondaryText = dark ? UIColor(white: 0.55, alpha: 1) : UIColor(white: 0.45, alpha: 1)
-        separator     = dark ? UIColor(white: 0.15, alpha: 1) : UIColor(white: 0.88, alpha: 1)
-        accent        = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
+
+        // YUNS Play — Core Colors
+        background = dark
+            ? Self.color(0x080B1C)
+            : Self.color(0xF4F6FC)
+
+        surface = dark
+            ? Self.color(0x14182B)
+            : Self.color(0xFFFFFF)
+
+        primaryText = dark
+            ? Self.color(0xF5F7FF)
+            : Self.color(0x101426)
+
+        secondaryText = dark
+            ? Self.color(0xA0A8C0)
+            : Self.color(0x59647C)
+
+        separator = dark
+            ? Self.color(0x252B43)
+            : Self.color(0xDDE2EF)
+
+        accent = dark
+            ? Self.color(0x00D9FF)
+            : Self.color(0x2454D8)
+
+        // Video overlays
         durationBackground = UIColor.black.withAlphaComponent(0.8)
-        liveBadgeBackground = UIColor(red: 1, green: 0, blue: 0, alpha: 0.9)
+
+        liveBadgeBackground = UIColor(
+            red: 1, green: 0, blue: 0, alpha: 0.9
+        )
+
         thumbnailPlaceholder = dark
-            ? UIColor(white: 0.15, alpha: 1)
-            : UIColor(white: 0.85, alpha: 1)
+            ? Self.color(0x252B43)
+            : Self.color(0xE2E6F0)
+
         newContentDot = dark
-            ? UIColor(red: 62 / 255, green: 166 / 255, blue: 1, alpha: 1)
-            : UIColor(red: 6 / 255, green: 95 / 255, blue: 212 / 255, alpha: 1)
-        skeletonBase    = dark ? UIColor(white: 0.13, alpha: 1) : UIColor(white: 0.88, alpha: 1)
-        skeletonShimmer = dark ? UIColor(white: 0.22, alpha: 1) : UIColor(white: 0.78, alpha: 1)
-        skeletonBlock   = dark ? UIColor(white: 0.18, alpha: 1) : UIColor(white: 0.82, alpha: 1)
+            ? Self.color(0x00D9FF)
+            : Self.color(0x2454D8)
+
+        // Loading placeholders
+        skeletonBase = dark
+            ? Self.color(0x14182B)
+            : Self.color(0xE5E9F3)
+
+        skeletonShimmer = dark
+            ? Self.color(0x303A55)
+            : Self.color(0xF2F4FA)
+
+        skeletonBlock = dark
+            ? Self.color(0x222A42)
+            : Self.color(0xD8DEEB)
+
         barStyle = dark ? .black : .default
         statusBarStyle = dark ? .lightContent : .default
     }
 
+
+    
     func applyGlobal() {
         let nav = UINavigationBar.appearance()
         nav.barStyle = barStyle
-        nav.tintColor = isDark ? .white : accent
-        nav.titleTextAttributes = [.foregroundColor: primaryText]
+        nav.barTintColor = background
+        nav.tintColor = accent
+        nav.titleTextAttributes = [
+            .foregroundColor: primaryText
+        ]
 
         let tab = UITabBar.appearance()
         tab.barStyle = barStyle
-        tab.tintColor = isDark ? .white : accent
+        tab.barTintColor = surface
+        tab.tintColor = accent
+        tab.unselectedItemTintColor = secondaryText
 
-        // Appearance only affects fields created afterwards; long-lived
-        // fields (e.g. the search bar) re-apply it on theme change.
-        UITextField.appearance().keyboardAppearance = isDark ? .dark : .default
+        UITextField.appearance().keyboardAppearance =
+            isDark ? .dark : .default
     }
+
 }
