@@ -3,9 +3,14 @@ import UIKit
 // MARK: - Layout
 
 extension SubscriptionVideoCell {
-    private static let titleFont = UIFont.systemFont(ofSize: 14, weight: .medium)
     private static let titleHeightMemoLimit = 300
     private static var titleHeightMemo: [String: CGFloat] = [:]
+    private static var titleFont: UIFont {
+        let system = UIFont.systemFont(ofSize: 14, weight: .medium)
+        return InterfaceTypography.isArabic
+            ? InterfaceTypography.font(.standard, size: 14, style: .subheadline)
+            : system
+    }
 
     /// Pure text measurement — the single formula both the cell (which has
     /// a live label to ask) and table view delegates (which don't) use, so
@@ -20,13 +25,14 @@ extension SubscriptionVideoCell {
         guard width > 0, !text.isEmpty else {
             return 0
         }
+        let font = titleFont
         let bounds = text.boundingRect(
             with: CGSize(width: width, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: titleFont],
+            attributes: [.font: font],
             context: nil
         )
-        let twoLines = (titleFont.lineHeight * 2).rounded(.up)
+        let twoLines = (font.lineHeight * 2).rounded(.up)
         return min(bounds.height.rounded(.up), twoLines)
     }
 
@@ -39,7 +45,7 @@ extension SubscriptionVideoCell {
             return 220
         }
         let textW = width - 12 - 36 - 10 - 12 - 36
-        let key = "\(Int(textW))|\(title)"
+        let key = "\(Int(textW))|\(titleFont.pointSize)|\(title)"
         let titleH: CGFloat
         if let cached = titleHeightMemo[key] {
             titleH = cached
@@ -60,6 +66,9 @@ extension SubscriptionVideoCell {
     /// callers derive `textW` differently, and an unkeyed cache would hand
     /// one of them a height measured for someone else's width.
     private func computeTitleHeight(for width: CGFloat) -> CGFloat {
+        if InterfaceTypography.isArabic {
+            return Self.measuredTitleHeight(text: titleLabel.text ?? "", width: width)
+        }
         if cachedTitleHeight > 0, cachedTitleWidth == width {
             return cachedTitleHeight
         }
@@ -77,6 +86,10 @@ extension SubscriptionVideoCell {
         } else {
             layoutVertical(width: width)
         }
+        DirectionalFlowLayout.mirrorFrames(
+            [thumbnail, titleLabel, channelAvatarView, channelLabel, dateLabel, menuButton],
+            in: contentView
+        )
         layoutProgress()
     }
 

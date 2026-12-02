@@ -24,10 +24,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // The player has to know how the phone is held the moment it opens —
         // too late to start asking then.
         HeldOrientation.startTracking()
-        window = UIWindow(frame: UIScreen.main.bounds)
-        window?.rootViewController = makeSplashViewController()
-        window?.makeKeyAndVisible()
-        applyWindowTheme()
+        configureInitialWindow()
         // Build the real UI while the splash is still covering the screen.
         // Its fade is a Core Animation animation, so it keeps running on the
         // render server even though this blocks the main thread for a while
@@ -57,6 +54,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             object: nil
         )
         return true
+    }
+
+    private func configureInitialWindow() {
+        window = UIWindow(frame: UIScreen.main.bounds)
+        InterfaceTypography.applyLayout(to: window)
+        window?.rootViewController = makeSplashViewController()
+        window?.makeKeyAndVisible()
+        applyWindowTheme()
     }
 
     /// System-drawn elements (table section headers/footers, switches,

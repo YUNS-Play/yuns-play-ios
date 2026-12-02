@@ -58,6 +58,8 @@ final class MyListViewController: UITableViewController {
         cell.tintColor = theme.accent
         cell.textLabel?.textColor = theme.primaryText
         cell.textLabel?.numberOfLines = 0
+        InterfaceTypography.apply(.standard, to: cell.textLabel)
+        InterfaceTypography.apply(.secondary, to: cell.detailTextLabel, style: .footnote)
         if isVideo {
             let video = videos[indexPath.row]
             cell.textLabel?.text = video.title.isEmpty ? video.id : video.title

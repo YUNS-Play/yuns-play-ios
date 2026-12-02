@@ -145,22 +145,6 @@ class ThemeManager {
         )
     }
 
-    func applyGlobal() {
-        let nav = UINavigationBar.appearance()
-        nav.barStyle = barStyle
-        nav.barTintColor = background
-        nav.tintColor = accent
-        nav.titleTextAttributes = [.foregroundColor: primaryText]
-
-        let tab = UITabBar.appearance()
-        tab.barStyle = barStyle
-        tab.barTintColor = surface
-        tab.tintColor = accent
-        tab.unselectedItemTintColor = secondaryText
-
-        UITextField.appearance().keyboardAppearance = isDark ? .dark : .default
-    }
-
     private func scheduleBoundaryRefresh() {
         boundaryTimer?.invalidate()
         boundaryTimer = nil
@@ -217,5 +201,44 @@ class ThemeManager {
 
         barStyle = dark ? .black : .default
         statusBarStyle = dark ? .lightContent : .default
+    }
+}
+
+// MARK: - UIKit appearance
+
+extension ThemeManager {
+    func applyGlobal() {
+        let nav = UINavigationBar.appearance()
+        nav.barStyle = barStyle
+        nav.barTintColor = background
+        nav.tintColor = accent
+        nav.titleTextAttributes = InterfaceTypography.titleAttributes(
+            color: primaryText,
+            role: .prominent,
+            size: 17,
+            style: .headline
+        )
+
+        let tab = UITabBar.appearance()
+        tab.barStyle = barStyle
+        tab.barTintColor = surface
+        tab.tintColor = accent
+        tab.unselectedItemTintColor = secondaryText
+        if InterfaceTypography.isArabic {
+            let item = UITabBarItem.appearance()
+            item.setTitleTextAttributes(tabTitleAttributes(selected: false), for: .normal)
+            item.setTitleTextAttributes(tabTitleAttributes(selected: true), for: .selected)
+        }
+
+        UITextField.appearance().keyboardAppearance = isDark ? .dark : .default
+    }
+
+    func tabTitleAttributes(selected: Bool) -> [NSAttributedString.Key: Any] {
+        InterfaceTypography.titleAttributes(
+            color: selected ? accent : secondaryText,
+            role: selected ? .prominent : .standard,
+            size: 10,
+            style: .caption2
+        )
     }
 }

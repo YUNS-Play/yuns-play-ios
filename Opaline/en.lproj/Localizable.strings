@@ -312,6 +312,8 @@
 /* Theme rows; segment labels for dark/light/auto modes */
 "settings.row.theme" = "Theme";
 "settings.row.appIcon" = "App Icon";
+"settings.appIcon.clearLight" = "Clear Light";
+"settings.appIcon.clearDark" = "Clear Dark";
 "settings.theme.dark" = "Dark";
 "settings.theme.light" = "Light";
 "settings.theme.auto" = "Auto";

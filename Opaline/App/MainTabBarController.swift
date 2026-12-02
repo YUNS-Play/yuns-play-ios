@@ -134,9 +134,9 @@ class MainTabBarController: UITabBarController {
             ]
             for item in layouts {
                 item.selected.iconColor = theme.accent
-                item.selected.titleTextAttributes = [.foregroundColor: theme.accent]
+                item.selected.titleTextAttributes = theme.tabTitleAttributes(selected: true)
                 item.normal.iconColor = theme.secondaryText
-                item.normal.titleTextAttributes = [.foregroundColor: theme.secondaryText]
+                item.normal.titleTextAttributes = theme.tabTitleAttributes(selected: false)
             }
             tabBar.standardAppearance = appearance
             if #available(iOS 15.0, *) {
@@ -259,9 +259,12 @@ extension MainTabBarController: UITabBarControllerDelegate {
     /// The icon inside the tab button, not the button: the bar owns its
     /// buttons' frames and resets them, which fights an animated transform.
     private func selectedTabIcon() -> UIView? {
+        let isRightToLeft = tabBar.effectiveUserInterfaceLayoutDirection == .rightToLeft
         let buttons = tabBar.subviews
             .filter { $0 is UIControl }
-            .sorted { $0.frame.minX < $1.frame.minX }
+            .sorted {
+                isRightToLeft ? $0.frame.minX > $1.frame.minX : $0.frame.minX < $1.frame.minX
+            }
         guard selectedIndex < buttons.count else {
             return nil
         }

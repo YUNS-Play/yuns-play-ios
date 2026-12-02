@@ -12,7 +12,7 @@ final class AppIconViewController: UIViewController {
         }
     }()
 
-    private let options = AppIcon.available
+    private let options = AppIcon.allCases
     private var selected = AppIcon.selected
 
     override func viewDidLoad() {
@@ -130,6 +130,8 @@ private final class AppIconCell: UITableViewCell {
         let theme = ThemeManager.shared
         artwork.image = icon.previewImage
         label.text = icon.displayName
+        label.font = .systemFont(ofSize: 17)
+        InterfaceTypography.apply(isSelected ? .prominent : .standard, to: label)
         label.textColor = theme.primaryText
         backgroundColor = theme.surface
         accessoryType = isSelected ? .checkmark : .none

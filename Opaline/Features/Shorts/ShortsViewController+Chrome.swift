@@ -53,7 +53,7 @@ extension ShortsViewController {
         let width = progressBar.widthAnchor.constraint(equalToConstant: 0)
         progressWidth = width
         NSLayoutConstraint.activate([
-            progressBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            progressBar.leftAnchor.constraint(equalTo: view.leftAnchor),
             progressBar.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
             progressBar.heightAnchor.constraint(equalToConstant: 3),
             width

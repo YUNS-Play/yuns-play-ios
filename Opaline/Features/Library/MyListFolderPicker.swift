@@ -76,6 +76,7 @@ final class MyListFolderPicker: UITableViewController {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         let theme = ThemeManager.shared
         cell.backgroundColor = theme.surface
+        InterfaceTypography.apply(indexPath.row == 0 ? .prominent : .standard, to: cell.textLabel)
         if indexPath.row == 0 {
             let saved = store.videos(in: parentID).contains { $0.id == video.id }
             cell.textLabel?.text = saved ? "local.list.alreadySaved".localized : selectionTitle

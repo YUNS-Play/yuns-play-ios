@@ -66,6 +66,10 @@ class VideoCell: UICollectionViewCell {
         } else {
             layoutHorizontal(cellWidth: cellWidth)
         }
+        DirectionalFlowLayout.mirrorFrames(
+            [thumbnail, titleLabel, channelAvatarView, channelLabel, metaLabel, menuButton],
+            in: contentView
+        )
         thumbnail.maxPixelSize = ThumbnailSizing.pixelSize(
             forDisplayWidth: thumbnail.bounds.width,
             scale: window?.screen.scale ?? UIScreen.main.scale
@@ -187,12 +191,15 @@ extension VideoCell {
         channelAvatarView.maxPixelSize = 96
         contentView.addSubview(channelAvatarView)
         titleLabel.font = UIFont.systemFont(ofSize: 13, weight: .medium)
+        InterfaceTypography.apply(.standard, to: titleLabel, style: .subheadline)
         titleLabel.numberOfLines = 2
         contentView.addSubview(titleLabel)
         channelLabel.font = UIFont.systemFont(ofSize: 11)
+        InterfaceTypography.apply(.secondary, to: channelLabel, style: .caption1)
         channelLabel.isUserInteractionEnabled = true
         contentView.addSubview(channelLabel)
         metaLabel.font = UIFont.systemFont(ofSize: 11)
+        InterfaceTypography.apply(.secondary, to: metaLabel, style: .caption1)
         contentView.addSubview(metaLabel)
         menuButton.setImage(resizedNavBarIcon("icon_ellipsis_vertical", size: 16), for: .normal)
         // Keeps the 40pt hit box while the glyph itself sits near the card edge.

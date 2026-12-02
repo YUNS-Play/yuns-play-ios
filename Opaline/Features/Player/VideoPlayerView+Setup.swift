@@ -7,6 +7,7 @@ import UIKit
 
 extension VideoPlayerView {
     func performSetup() {
+        semanticContentAttribute = .playback
         backgroundColor = .black
         playerLayer.videoGravity = .resizeAspect
         layer.addSublayer(playerLayer)

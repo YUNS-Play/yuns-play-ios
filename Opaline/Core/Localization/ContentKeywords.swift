@@ -96,9 +96,23 @@ enum ContentKeywords {
         years: ["năm"]
     )
 
+    static let arabic = ContentKeywordTable(
+        viewCount: ["مشاهد", "يشاهد"],
+        published: ["قبل", "منذ"],
+        subscribers: ["مشترك"],
+        videos: ["فيديو", "مقاطع"],
+        seconds: ["ثاني", "ثوان"],
+        minutes: ["دقيق", "دقائق"],
+        hours: ["ساع"],
+        days: ["يوم", "أيام"],
+        weeks: ["أسبوع", "أسابيع"],
+        months: ["شهر", "أشهر", "شهور"],
+        years: ["عام", "أعوام", "سنة", "سنت", "سنوات"]
+    )
+
     /// Every shipped table — matching is language-agnostic (a Russian UI
     /// still parses cached English strings and vice versa).
-    static let all: [ContentKeywordTable] = [english, russian, ukrainian, vietnamese]
+    static let all: [ContentKeywordTable] = [english, russian, ukrainian, vietnamese, arabic]
 
     static func isViewCount(_ text: String) -> Bool {
         all.contains { table in
@@ -128,7 +142,13 @@ enum ContentKeywords {
     /// checked smallest unit first — mirrors the pre-extraction behavior
     /// of `VideoFormatters.approximateDate`.
     static func approximateDate(fromRelative text: String) -> Date? {
-        let lowered = text.lowercased()
+        let digits = text.lowercased().map { character -> String in
+            guard let digit = character.wholeNumberValue, (0...9).contains(digit) else {
+                return String(character)
+            }
+            return String(digit)
+        }
+        let lowered = digits.joined()
         let num = lowered.components(separatedBy: .whitespaces)
             .compactMap(Int.init).first ?? 1
         // Weeks BEFORE days: the Ukrainian week "тиждень" contains the

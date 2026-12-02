@@ -26,7 +26,8 @@ final class LocalizationManager {
     /// change keeps its strings — the caller decides between rebuilding the
     /// root controller and a restart prompt (see the localization plan).
     func reload() {
-        guard let code = AppLanguage.override?.rawValue,
+        let language = AppLanguage.override ?? (AppLanguage.effective == .arabic ? .arabic : nil)
+        guard let code = language?.rawValue,
               let path = Bundle.main.path(forResource: code, ofType: "lproj"),
               let localized = Bundle(path: path) else {
             bundle = .main
@@ -61,6 +62,15 @@ extension String {
     /// Localized format string applied to `args`. Use positional
     /// placeholders (`%1$@`) whenever a translation could reorder them.
     func localized(with args: CVarArg...) -> String {
-        String(format: localized, arguments: args)
+        guard AppLanguage.effective == .arabic else {
+            return String(format: localized, arguments: args)
+        }
+        let isolated = args.map { argument -> CVarArg in
+            guard let text = argument as? String else {
+                return argument
+            }
+            return "\u{2068}\(text)\u{2069}"
+        }
+        return String(format: localized, arguments: isolated)
     }
 }

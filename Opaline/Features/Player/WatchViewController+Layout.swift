@@ -207,13 +207,16 @@ extension WatchViewController {
             item.translatesAutoresizingMaskIntoConstraints = false
         }
         titleLabel.font = UIFont.systemFont(ofSize: 20, weight: .semibold)
+        InterfaceTypography.apply(.standard, to: titleLabel, style: .title3)
         titleLabel.numberOfLines = 0
         cv.addSubview(titleLabel)
         metaLabel.font = UIFont.systemFont(ofSize: 13)
+        InterfaceTypography.apply(.secondary, to: metaLabel, style: .footnote)
         metaLabel.numberOfLines = 0
         cv.addSubview(metaLabel)
         LinkifiedText.configure(descriptionLabel)
         descriptionLabel.font = UIFont.systemFont(ofSize: 13)
+        InterfaceTypography.apply(.secondary, to: descriptionLabel, style: .footnote)
         descriptionLabel.isHidden = true
         descriptionLabel.delegate = self
         cv.addSubview(descriptionLabel)
@@ -235,12 +238,15 @@ extension WatchViewController {
         channelAvatarView.isUserInteractionEnabled = true
         cv.addSubview(channelAvatarView)
         channelNameLabel.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        InterfaceTypography.apply(.secondary, to: channelNameLabel)
         channelNameLabel.isUserInteractionEnabled = true
         cv.addSubview(channelNameLabel)
         channelMetaLabel.font = UIFont.systemFont(ofSize: 12)
+        InterfaceTypography.apply(.secondary, to: channelMetaLabel, style: .caption1)
         channelMetaLabel.numberOfLines = 2
         cv.addSubview(channelMetaLabel)
         subscribeButton.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        InterfaceTypography.apply(.prominent, to: subscribeButton.titleLabel)
         subscribeButton.layer.cornerRadius = 18
         subscribeButton.contentEdgeInsets = UIEdgeInsets(top: 10, left: 18, bottom: 10, right: 18)
         subscribeButton.isEnabled = !OAuthClient.shared.isAnonymous

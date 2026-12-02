@@ -567,6 +567,8 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         cell.textLabel?.textColor       = theme.primaryText
         cell.detailTextLabel?.text      = value
         cell.detailTextLabel?.textColor = theme.secondaryText
+        InterfaceTypography.apply(.standard, to: cell.textLabel)
+        InterfaceTypography.apply(.secondary, to: cell.detailTextLabel, style: .footnote)
         cell.backgroundColor            = theme.surface
         cell.accessoryType              = .disclosureIndicator
         return cell
@@ -585,6 +587,7 @@ extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         cell.textLabel?.text      = "settings.row.theme".localized
         cell.textLabel?.textColor = theme.primaryText
+        InterfaceTypography.apply(.standard, to: cell.textLabel)
         cell.backgroundColor      = theme.surface
         cell.selectionStyle       = .none
         let seg = UISegmentedControl(items: [
@@ -978,6 +981,7 @@ private final class ToggleCell: UITableViewCell {
         let theme = ThemeManager.shared
         textLabel?.text      = title
         textLabel?.textColor = theme.primaryText
+        InterfaceTypography.apply(.standard, to: textLabel)
         backgroundColor      = theme.surface
         toggle.isOn          = isOn
     }

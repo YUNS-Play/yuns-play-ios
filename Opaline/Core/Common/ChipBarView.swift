@@ -159,6 +159,11 @@ final class ChipBarView: UIView {
     private func styleButton(_ btn: UIButton, selected: Bool) {
         let accent = ThemeManager.shared.accent
         let textColor = ThemeManager.shared.primaryText
+        if InterfaceTypography.isArabic {
+            btn.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
+            let role: InterfaceTypography.Role = selected ? .prominent : .standard
+            InterfaceTypography.apply(role, to: btn.titleLabel, style: .footnote)
+        }
         if selected {
             btn.backgroundColor = accent
             btn.setTitleColor(ThemeManager.shared.background, for: .normal)

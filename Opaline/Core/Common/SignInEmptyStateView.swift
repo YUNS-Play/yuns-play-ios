@@ -21,6 +21,7 @@ final class SignInEmptyStateView: UIView {
         let label = UILabel()
         label.textColor = .lightGray
         label.font = UIFont.systemFont(ofSize: 15)
+        InterfaceTypography.apply(.secondary, to: label)
         label.textAlignment = .center
         label.numberOfLines = 0
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -31,6 +32,7 @@ final class SignInEmptyStateView: UIView {
         let btn = UIButton(type: .system)
         btn.setTitle("account.signIn".localized, for: .normal)
         btn.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        InterfaceTypography.apply(.prominent, to: btn.titleLabel)
         btn.backgroundColor = ThemeManager.shared.accent
         btn.setTitleColor(.white, for: .normal)
         btn.layer.cornerRadius = 20

@@ -19,7 +19,7 @@ final class ShelfRailCell: UICollectionViewCell {
     private var videos: [Video] = []
 
     private lazy var listView: UICollectionView = {
-        let layout = UICollectionViewFlowLayout()
+        let layout = DirectionalFlowLayout()
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = Self.spacing
         layout.sectionInset = UIEdgeInsets(

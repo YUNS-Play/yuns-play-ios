@@ -80,11 +80,13 @@ private extension AuthViewController {
         titleLabel.text = "auth.title".localized
         titleLabel.textColor = .white
         titleLabel.font = UIFont.boldSystemFont(ofSize: 22)
+        InterfaceTypography.apply(.prominent, to: titleLabel, style: .title2)
         titleLabel.textAlignment = .center
 
         instructionLabel.text = "auth.instruction".localized
         instructionLabel.textColor = .lightGray
         instructionLabel.font = UIFont.systemFont(ofSize: 15)
+        InterfaceTypography.apply(.secondary, to: instructionLabel)
         instructionLabel.textAlignment = .center
         instructionLabel.numberOfLines = 0
         instructionLabel.isHidden = true
@@ -98,7 +100,9 @@ private extension AuthViewController {
 
         statusLabel.text = "auth.fetchingCode".localized
         statusLabel.textColor = .lightGray
+        codeLabel.semanticContentAttribute = .forceLeftToRight
         statusLabel.font = UIFont.systemFont(ofSize: 14)
+        InterfaceTypography.apply(.secondary, to: statusLabel, style: .footnote)
         statusLabel.textAlignment = .center
         statusLabel.numberOfLines = 0
     }
@@ -115,6 +119,7 @@ private extension AuthViewController {
             for: .normal
         )
         openButton.titleLabel?.font = UIFont.boldSystemFont(ofSize: 17)
+        InterfaceTypography.apply(.prominent, to: openButton.titleLabel)
         openButton.backgroundColor = ThemeManager.shared.accent
         openButton.setTitleColor(.white, for: .normal)
         openButton.layer.cornerRadius = 10
@@ -135,6 +140,7 @@ private extension AuthViewController {
             for: .normal
         )
         anonymousButton.titleLabel?.font = UIFont.systemFont(ofSize: 15)
+        InterfaceTypography.apply(.standard, to: anonymousButton.titleLabel)
         anonymousButton.setTitleColor(
             UIColor(white: 0.55, alpha: 1),
             for: .normal

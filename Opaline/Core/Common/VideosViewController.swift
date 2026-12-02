@@ -99,7 +99,7 @@ class VideosViewController: UIViewController, ScrollableToTop {
     // MARK: - Methods
 
     private func setupCollectionView() {
-        let layout = UICollectionViewFlowLayout()
+        let layout = DirectionalFlowLayout()
         layout.minimumLineSpacing = 12
         layout.minimumInteritemSpacing = 8
         layout.sectionInset = UIEdgeInsets(

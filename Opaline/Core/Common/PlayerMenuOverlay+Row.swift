@@ -52,6 +52,7 @@ extension PlayerMenuOverlay {
         label.text = text
         label.textColor = color
         label.font = UIFont.systemFont(ofSize: Metrics.rowFontSize)
+        InterfaceTypography.apply(.standard, to: label)
         label.isUserInteractionEnabled = false
         label.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(label)

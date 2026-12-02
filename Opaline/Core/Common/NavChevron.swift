@@ -21,11 +21,14 @@ enum NavChevron {
     }
 
     static func image(kind: Kind) -> UIImage? {
+        let image: UIImage?
         if #available(iOS 13.0, *) {
             let name = kind == .back ? "chevron.left" : "chevron.down"
-            return ThemeManager.navChevron(systemName: name)
+            image = ThemeManager.navChevron(systemName: name)
+        } else {
+            image = drawnChevron(kind: kind)
         }
-        return drawnChevron(kind: kind)
+        return kind == .back ? image?.imageFlippedForRightToLeftLayoutDirection() : image
     }
 
     // MARK: - Pre-iOS 13 fallback (no SF Symbols)

@@ -4,8 +4,7 @@ import UIKit
 ///
 /// `auto` sets no alternate icon at all — from iOS 18 the system picks the
 /// light or dark artwork from the asset catalog itself, so there is nothing
-/// to do. Older systems have no such thing, which is why `auto` is only
-/// offered where it means something.
+/// to do. Older systems restore the primary light artwork.
 enum AppIcon: String, CaseIterable {
     case auto = "auto"
     case light = "AppIconLight"
@@ -13,17 +12,10 @@ enum AppIcon: String, CaseIterable {
     case clearLight = "AppIconClearLight"
     case clearDark = "AppIconClearDark"
 
-    static var available: [AppIcon] {
-        if #available(iOS 18.0, *) {
-            return allCases
-        }
-        return [.light, .dark, .clearLight, .clearDark]
-    }
-
     /// What the system currently shows, mapped back onto our options.
     static var selected: AppIcon {
         let name = UIApplication.shared.alternateIconName
-        return name.flatMap(AppIcon.init(rawValue:)) ?? available[0]
+        return name.flatMap(AppIcon.init(rawValue:)) ?? .auto
     }
 
     var alternateIconName: String? {
@@ -31,12 +23,15 @@ enum AppIcon: String, CaseIterable {
     }
 
     /// The artwork, for the picker rows. Auto has none of its own — it
-    /// shows whichever variant the current theme is wearing.
+    /// follows the system appearance on iOS 18 and later.
     var previewImage: UIImage? {
-        let name = self == .auto
-            ? (ThemeManager.shared.isDark ? AppIcon.dark : AppIcon.light).rawValue
-            : rawValue
-        return UIImage(named: name)
+        guard self == .auto else {
+            return UIImage(named: rawValue)
+        }
+        if #available(iOS 18.0, *), UIScreen.main.traitCollection.userInterfaceStyle == .dark {
+            return UIImage(named: Self.dark.rawValue)
+        }
+        return UIImage(named: Self.light.rawValue)
     }
 
     var displayName: String {
@@ -47,12 +42,10 @@ enum AppIcon: String, CaseIterable {
             return "settings.theme.light".localized
         case .dark:
             return "settings.theme.dark".localized
-        // Proper nouns, like the Composer variants they came from — the
-        // same in every language, so no keys for them.
         case .clearLight:
-            return "Clear Light"
+            return "settings.appIcon.clearLight".localized
         case .clearDark:
-            return "Clear Dark"
+            return "settings.appIcon.clearDark".localized
         }
     }
 

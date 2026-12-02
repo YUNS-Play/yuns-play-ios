@@ -83,11 +83,14 @@ class SubscriptionVideoCell: UITableViewCell {
     private func setupLabels() {
         titleLabel.numberOfLines = 2
         titleLabel.font = UIFont.systemFont(ofSize: 14, weight: .medium)
+        InterfaceTypography.apply(.standard, to: titleLabel, style: .subheadline)
         contentView.addSubview(titleLabel)
         channelLabel.font = UIFont.systemFont(ofSize: 12)
+        InterfaceTypography.apply(.secondary, to: channelLabel, style: .caption1)
         channelLabel.isUserInteractionEnabled = true
         contentView.addSubview(channelLabel)
         dateLabel.font = UIFont.systemFont(ofSize: 12)
+        InterfaceTypography.apply(.secondary, to: dateLabel, style: .caption1)
         contentView.addSubview(dateLabel)
         menuButton.setImage(resizedNavBarIcon("icon_ellipsis_vertical", size: 16), for: .normal)
         menuButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)

@@ -1,4 +1,4 @@
-// Cuts the app icon, the launch mark and the README logo out of the designer's artwork.
+// Generic artwork renderer. Use scripts/make_yuns_icons.ps1 for the shipped YUNS icon set.
 //
 // One input for every mode: the transparent triangle. The v2 mark carries the opal gradient
 // inside the shape, so an icon is just that triangle on a flat background — which is also
