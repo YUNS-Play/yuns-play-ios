@@ -74,5 +74,22 @@
     <string name="youtube_embed_size">There is not enough room for the embedded player. Open the video in YouTube.</string>
     <string name="youtube_open_error">No app can open this YouTube video.</string>
     <string name="youtube_api_key">YouTube Data API key</string>
-    <string name="youtube_api_setup">Enter a key for a Google Cloud project with YouTube Data API v3 enabled. The key stays in memory for this session. TV playback opens the official YouTube app when installed.</string>
+    <string name="youtube_api_setup">Enter a key for a Google Cloud project with YouTube Data API v3 enabled. Android Keystore protects the key saved on this device. TV playback opens the official YouTube app when installed.</string>
+    <string name="notifications">Notifications</string>
+    <string name="notifications_empty">No new local activity.</string>
+    <string name="profile">Profile</string>
+    <string name="search_videos">Search videos</string>
+    <string name="all_videos">All</string>
+    <string name="provider_settings">YouTube connection</string>
+    <string name="provider_configured">YouTube key saved on this device.</string>
+    <string name="provider_unconfigured">Connect YouTube to load popular videos automatically.</string>
+    <string name="provider_storage_error">Could not read or save your YouTube configuration.</string>
+    <string name="remove_key">Remove key</string>
+    <string name="home_empty">Add media in Library or connect YouTube to get started.</string>
+    <string name="feed_empty">No videos in this section yet.</string>
+    <string name="close">Close</string>
+    <string name="catalog_imported">Catalog imported.</string>
+    <string name="media_added">Media added to your library.</string>
+    <string name="video_actions">Video actions</string>
+    <string name="exit_fullscreen">Exit fullscreen</string>
 </resources>

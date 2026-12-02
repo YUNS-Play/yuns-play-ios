@@ -2,17 +2,25 @@ package com.yuns.play.android
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -40,15 +48,20 @@ internal fun VideoTile(
     play: () -> Unit, save: () -> Unit, move: () -> Unit, remove: () -> Unit,
     browseChannel: (() -> Unit)? = null,
 ) {
-    Card(modifier) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            YouTubeThumbnail(video.thumbnail)
-            Text(video.title, style = MaterialTheme.typography.titleMedium)
-            val category = video.category.takeIf { video.youtubeId == null }.orEmpty()
-            val metadata = listOf(video.channel, category).filter(String::isNotBlank).joinToString(" · ")
-            if (metadata.isNotEmpty()) Text(metadata, style = MaterialTheme.typography.bodySmall)
-            if (video.publishedAt.length >= 10) {
-                Text(video.publishedAt.take(10), style = MaterialTheme.typography.bodySmall)
+    var focused by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    val outline = if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier
+    val action = stringResource(if ((watch?.resumePosition ?: 0) > 0) R.string.resume else R.string.play)
+    Card(modifier.then(outline), shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }.clickable(
+            enabled = playable, onClickLabel = action, role = Role.Button, onClick = play,
+        )) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                .background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(36.dp))
+                YouTubeThumbnail(video.thumbnail, Modifier.fillMaxSize())
             }
             if (watch != null && watch.duration > 0) {
                 LinearProgressIndicator(
@@ -56,17 +69,40 @@ internal fun VideoTile(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            FocusButton(
-                stringResource(if ((watch?.resumePosition ?: 0) > 0) R.string.resume else R.string.play),
-                enabled = playable, onClick = play
-            )
-            FocusButton(stringResource(R.string.save_to), onClick = save)
-            if (browseChannel != null) {
-                FocusButton(stringResource(R.string.youtube_channel), onClick = browseChannel)
+            Text(video.title, Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center) {
+                Text(video.channel.ifBlank { video.title }.take(1).uppercase(),
+                    style = MaterialTheme.typography.labelLarge)
+                YouTubeThumbnail(video.channelAvatar, Modifier.fillMaxSize())
             }
-            if (inList) {
-                FocusButton(stringResource(R.string.move), onClick = move)
-                FocusButton(stringResource(R.string.remove), onClick = remove)
+            val category = video.category.takeIf { video.youtubeId == null }.orEmpty()
+            val metadata = listOf(video.channel, category, video.publishedAt.take(10))
+                .filter(String::isNotBlank).joinToString(" · ")
+            Text(metadata, Modifier.weight(1f).padding(start = 8.dp), maxLines = 2,
+                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Box {
+                ActionIcon(R.drawable.ic_more, R.string.video_actions, { menu = true })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.save_to)) },
+                        onClick = { menu = false; save() })
+                    if (browseChannel != null) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.youtube_channel)) },
+                        onClick = { menu = false; browseChannel() },
+                    )
+                    if (inList) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.move)) },
+                            onClick = { menu = false; move() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.remove)) },
+                            onClick = { menu = false; remove() })
+                    }
+                }
             }
         }
     }

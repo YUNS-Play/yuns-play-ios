@@ -12,6 +12,7 @@ data class Video(
     val id: String, val url: String, val title: String, val channel: String, val category: String,
     val channelId: String = "", val thumbnail: String = "", val publishedAt: String = "",
     val providerFetchedAt: Long = 0,
+    val channelAvatar: String = "",
 ) {
     val youtubeId: String? get() = YoutubeVideoLink.id(url)
 
@@ -49,7 +50,7 @@ interface LibrarySyncSource {
     fun snapshot(): LibrarySnapshot
 }
 
-class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", null, 2), LibrarySyncSource {
+class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", null, 3), LibrarySyncSource {
     companion object {
         const val ROOT = 1L
 
@@ -71,10 +72,12 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
         db.execSQL("CREATE TABLE history(video TEXT PRIMARY KEY REFERENCES video(id) ON DELETE CASCADE, position INTEGER NOT NULL, duration INTEGER NOT NULL, watched INTEGER NOT NULL)")
         db.execSQL("INSERT INTO folder(id,name) VALUES(1,'')")
         addProviderMetadata(db)
+        addChannelAvatar(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) addProviderMetadata(db)
+        if (oldVersion < 3) addChannelAvatar(db)
     }
 
     private fun addProviderMetadata(db: SQLiteDatabase) {
@@ -84,12 +87,17 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
         db.execSQL("ALTER TABLE video ADD COLUMN provider_fetched INTEGER NOT NULL DEFAULT 0")
     }
 
+    private fun addChannelAvatar(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE video ADD COLUMN channel_avatar TEXT NOT NULL DEFAULT ''")
+    }
+
     fun putVideo(video: Video) {
         val values = ContentValues().apply {
             put("id", video.id); put("url", video.url); put("title", video.title)
             put("channel", video.channel); put("category", video.category)
             put("channel_id", video.channelId); put("thumbnail", video.thumbnail); put("published", video.publishedAt)
             put("provider_fetched", video.providerFetchedAt)
+            put("channel_avatar", video.channelAvatar)
         }
         val db = writableDatabase
         if (db.insertWithOnConflict("video", null, values, SQLiteDatabase.CONFLICT_IGNORE) == -1L) {
@@ -164,7 +172,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
         try {
             db.execSQL(
                 """UPDATE video SET title=substr(id, 9), channel='', category='', channel_id='',
-                    thumbnail='', published='', provider_fetched=0
+                    thumbnail='', published='', provider_fetched=0, channel_avatar=''
                     WHERE provider_fetched > 0 AND provider_fetched <= ?""".trimIndent(),
                 arrayOf(System.currentTimeMillis() - 29L * 24 * 60 * 60 * 1_000),
             )
@@ -188,7 +196,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
 
     private fun Cursor.video() = Video(
         getString(0), getString(1), getString(2), getString(3), getString(4),
-        getString(5), getString(6), getString(7), getLong(8),
+        getString(5), getString(6), getString(7), getLong(8), getString(9),
     )
 
     private fun <T> SQLiteDatabase.read(sql: String, item: Cursor.() -> T): List<T> =

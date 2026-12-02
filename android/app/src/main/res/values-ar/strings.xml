@@ -74,5 +74,22 @@
     <string name="youtube_embed_size">مساحة العرض غير كافية للمشغّل المضمّن. افتح الفيديو في YouTube.</string>
     <string name="youtube_open_error">لا يتوفر تطبيق يمكنه فتح فيديو YouTube هذا.</string>
     <string name="youtube_api_key">مفتاح YouTube Data API</string>
-    <string name="youtube_api_setup">أدخل مفتاحًا لمشروع Google Cloud مُفعّلة فيه YouTube Data API v3. يبقى المفتاح في الذاكرة لهذه الجلسة فقط. على التلفزيون، يُفتح التطبيق الرسمي لـ YouTube إذا كان مثبتًا.</string>
+    <string name="youtube_api_setup">أدخل مفتاحًا لمشروع Google Cloud مُفعّلة فيه YouTube Data API v3. يحمي مخزن مفاتيح Android المفتاح المحفوظ على هذا الجهاز. على التلفزيون، يُفتح التطبيق الرسمي لـ YouTube إذا كان مثبتًا.</string>
+    <string name="notifications">الإشعارات</string>
+    <string name="notifications_empty">لا يوجد نشاط محلي جديد.</string>
+    <string name="profile">الملف الشخصي</string>
+    <string name="search_videos">البحث عن فيديوهات</string>
+    <string name="all_videos">الكل</string>
+    <string name="provider_settings">اتصال YouTube</string>
+    <string name="provider_configured">مفتاح YouTube محفوظ على هذا الجهاز.</string>
+    <string name="provider_unconfigured">اربط YouTube لتحميل الفيديوهات الرائجة تلقائيًا.</string>
+    <string name="provider_storage_error">تعذّرت قراءة إعدادات YouTube أو حفظها.</string>
+    <string name="remove_key">إزالة المفتاح</string>
+    <string name="home_empty">أضف وسائط من المكتبة أو اربط YouTube للبدء.</string>
+    <string name="feed_empty">لا توجد فيديوهات في هذا القسم بعد.</string>
+    <string name="close">إغلاق</string>
+    <string name="catalog_imported">تم استيراد الكتالوج.</string>
+    <string name="media_added">أُضيفت الوسائط إلى مكتبتك.</string>
+    <string name="video_actions">إجراءات الفيديو</string>
+    <string name="exit_fullscreen">الخروج من ملء الشاشة</string>
 </resources>

@@ -74,5 +74,22 @@
     <string name="youtube_embed_size">Für den eingebetteten Player ist nicht genug Platz. Öffne das Video in YouTube.</string>
     <string name="youtube_open_error">Keine App kann dieses YouTube-Video öffnen.</string>
     <string name="youtube_api_key">YouTube-Data-API-Schlüssel</string>
-    <string name="youtube_api_setup">Gib einen Schlüssel für ein Google-Cloud-Projekt mit aktivierter YouTube Data API v3 ein. Der Schlüssel bleibt nur für diese Sitzung im Arbeitsspeicher. Auf dem Fernseher startet die Wiedergabe in der offiziellen YouTube-App, falls diese installiert ist.</string>
+    <string name="youtube_api_setup">Gib einen Schlüssel für ein Google-Cloud-Projekt mit aktivierter YouTube Data API v3 ein. Android Keystore schützt den auf diesem Gerät gespeicherten Schlüssel. Auf dem Fernseher startet die Wiedergabe in der offiziellen YouTube-App, falls diese installiert ist.</string>
+    <string name="notifications">Benachrichtigungen</string>
+    <string name="notifications_empty">Keine neuen lokalen Aktivitäten.</string>
+    <string name="profile">Profil</string>
+    <string name="search_videos">Videos suchen</string>
+    <string name="all_videos">Alle</string>
+    <string name="provider_settings">YouTube-Verbindung</string>
+    <string name="provider_configured">Der YouTube-Schlüssel ist auf diesem Gerät gespeichert.</string>
+    <string name="provider_unconfigured">Verbinde YouTube, um beliebte Videos automatisch zu laden.</string>
+    <string name="provider_storage_error">Die YouTube-Konfiguration konnte nicht gelesen oder gespeichert werden.</string>
+    <string name="remove_key">Schlüssel entfernen</string>
+    <string name="home_empty">Füge Medien in der Mediathek hinzu oder verbinde YouTube.</string>
+    <string name="feed_empty">In diesem Bereich gibt es noch keine Videos.</string>
+    <string name="close">Schließen</string>
+    <string name="catalog_imported">Katalog importiert.</string>
+    <string name="media_added">Medium zur Mediathek hinzugefügt.</string>
+    <string name="video_actions">Videoaktionen</string>
+    <string name="exit_fullscreen">Vollbild beenden</string>
 </resources>

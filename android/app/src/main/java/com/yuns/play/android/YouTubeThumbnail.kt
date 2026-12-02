@@ -21,7 +21,7 @@ import javax.net.ssl.HttpsURLConnection
 private val thumbnails = LruCache<String, Bitmap>(24)
 
 @Composable
-internal fun YouTubeThumbnail(url: String) {
+internal fun YouTubeThumbnail(url: String, modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
     if (url.isBlank()) return
     val bitmap by produceState<Bitmap?>(null, url) {
         value = thumbnails.get(url)
@@ -32,7 +32,7 @@ internal fun YouTubeThumbnail(url: String) {
     bitmap?.let {
         Image(
             it.asImageBitmap(), contentDescription = null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            modifier = modifier,
             contentScale = ContentScale.Crop,
         )
     }
@@ -40,7 +40,8 @@ internal fun YouTubeThumbnail(url: String) {
 
 private fun loadThumbnail(url: String): Bitmap? {
     val uri = URI(url)
-    if (uri.scheme != "https" || uri.host !in setOf("i.ytimg.com", "i9.ytimg.com", "img.youtube.com") ||
+    if (uri.scheme != "https" || uri.host !in setOf("i.ytimg.com", "i9.ytimg.com", "img.youtube.com",
+            "yt3.ggpht.com", "yt3.googleusercontent.com") ||
         uri.userInfo != null) return null
     val connection = URL(url).openConnection() as HttpsURLConnection
     try {

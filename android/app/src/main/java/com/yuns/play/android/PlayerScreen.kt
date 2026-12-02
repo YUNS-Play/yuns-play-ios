@@ -43,6 +43,8 @@ fun PlayerScreen(
     var quality by remember { mutableStateOf(false) }
     var heights by remember { mutableStateOf(emptyList<Int>()) }
     var failed by remember { mutableStateOf(player.playerError != null) }
+    var title by remember { mutableStateOf(player.mediaMetadata.title?.toString()) }
+    var buffering by remember { mutableStateOf(player.playbackState == Player.STATE_BUFFERING) }
     DisposableEffect(player) {
         fun refreshHeights() {
             heights = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { group ->
@@ -53,6 +55,8 @@ fun PlayerScreen(
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.contains(Player.EVENT_TRACKS_CHANGED)) refreshHeights()
                 failed = player.playerError != null
+                title = player.mediaMetadata.title?.toString()
+                buffering = player.playbackState == Player.STATE_BUFFERING
             }
             override fun onPlayerError(error: PlaybackException) { failed = true }
         }
@@ -63,6 +67,10 @@ fun PlayerScreen(
 
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().then(if (inPip || fullscreen) Modifier else Modifier.safeDrawingPadding())) {
+            if (!inPip && !fullscreen) {
+                title?.let { Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.titleLarge) }
+                if (buffering) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
             AndroidView(
                 factory = { context -> PlayerView(context).apply {
                     useController = !inPip

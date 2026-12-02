@@ -1,15 +1,14 @@
 package com.yuns.play.android
 
 import android.content.Context
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,11 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
 import androidx.core.os.ConfigurationCompat
+import androidx.core.view.WindowCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -38,8 +35,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.util.Locale
 
-private enum class Page(val label: Int) {
-    Home(R.string.home), List(R.string.my_list), Library(R.string.library), Settings(R.string.settings)
+private enum class Page(val label: Int, val icon: Int) {
+    Home(R.string.home, R.drawable.ic_home), List(R.string.my_list, R.drawable.ic_bookmark),
+    Library(R.string.library, R.drawable.ic_library), Settings(R.string.settings, R.drawable.ic_settings),
 }
 
 private data class OnlineQuery(val text: String = "", val channelId: String? = null, val popular: Boolean = false)
@@ -64,6 +62,8 @@ fun YunsApp(
     var mode by remember { mutableStateOf(preferences.getString("theme", "auto") ?: "auto") }
     val darkMode = mode == "dark" || mode == "auto" && isSystemInDarkTheme()
     val db = remember { LibraryStore.shared(context) }
+    val provider = remember { ProviderConfiguration(context.applicationContext) }
+    val discoveryCache = remember { DiscoveryCache(context.applicationContext) }
     var page by rememberSaveable { mutableStateOf(Page.Home) }
     var folder by rememberSaveable { mutableStateOf(LibraryStore.ROOT) }
     var playback by rememberSaveable { mutableStateOf(false) }
@@ -72,6 +72,17 @@ fun YunsApp(
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
+    var savingKey by remember { mutableStateOf(false) }
+    var browseFilter by rememberSaveable { mutableIntStateOf(R.string.all_videos) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var discovery by remember { mutableStateOf(emptyList<Video>()) }
+    var discoveryLoading by remember { mutableStateOf(false) }
+    var discoveryError by remember { mutableStateOf<Int?>(null) }
+    var discoveryRefresh by remember { mutableIntStateOf(0) }
+    var consumedRefresh by remember { mutableIntStateOf(0) }
+    var accountPanel by remember { mutableStateOf<Boolean?>(null) }
+    var notices by remember { mutableStateOf(emptyList<String>()) }
+    var unread by remember { mutableStateOf(false) }
     var onlineQuery by remember { mutableStateOf<OnlineQuery?>(null) }
     var onlineVideos by remember { mutableStateOf(emptyList<Video>()) }
     var recommendationPool by remember { mutableStateOf(emptyList<Video>()) }
@@ -90,10 +101,66 @@ fun YunsApp(
     val snackbar = remember { SnackbarHostState() }
     val operationError = stringResource(R.string.operation_error)
     val invalidCatalog = stringResource(R.string.catalog_error)
+    val keyError = stringResource(R.string.provider_storage_error)
+    val imported = stringResource(R.string.catalog_imported)
+    val added = stringResource(R.string.media_added)
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ENGLISH
+    val region = locale.country.ifBlank { Locale.getDefault().country.ifBlank { "US" } }
     val officialOpenError = stringResource(R.string.youtube_open_error)
     val snapshot by produceState(LibrarySnapshot(emptyList(), emptyList(), emptyList(), emptyList()), revision, playback, page, embeddedVideo) {
         runCatching { withContext(Dispatchers.IO) { db.snapshot() } }.onSuccess { value = it }
+    }
+
+    SideEffect {
+        (context as? Activity)?.window?.let { window ->
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !darkMode
+            controller.isAppearanceLightNavigationBars = !darkMode
+        }
+    }
+
+    fun postNotice(message: String) {
+        notices = (listOf(message) + notices).distinct().take(6)
+        unread = true
+    }
+
+    LaunchedEffect(provider) {
+        try {
+            apiKey = withContext(Dispatchers.IO) { provider.read() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            postNotice(keyError)
+        }
+    }
+
+    LaunchedEffect(apiKey, region, locale.language, discoveryRefresh) {
+        discovery = emptyList()
+        discoveryError = null
+        discoveryLoading = false
+        val configuredKey = apiKey
+        if (configuredKey.isBlank()) return@LaunchedEffect
+        val force = discoveryRefresh != consumedRefresh
+        consumedRefresh = discoveryRefresh
+        discoveryLoading = true
+        val cached = withContext(Dispatchers.IO) {
+            discoveryCache.read(region, locale.language, System.currentTimeMillis())
+        }
+        discovery = cached?.videos.orEmpty()
+        try {
+            if (cached?.isFresh(System.currentTimeMillis()) != true || force) {
+                discovery = withContext(Dispatchers.IO) {
+                    YouTubeData(configuredKey).popular(region, locale.language, null).videos.also {
+                        discoveryCache.save(region, locale.language, it)
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            discoveryError = providerErrorMessage(error)
+        }
+        discoveryLoading = false
     }
 
     fun cancelOnline() {
@@ -107,6 +174,7 @@ fun YunsApp(
     }
 
     fun loadOnline(request: OnlineQuery, append: Boolean = false) {
+        if (append && onlineLoading) return
         val key = apiKey.trim()
         if (key.isEmpty()) {
             page = Page.Settings
@@ -121,7 +189,7 @@ fun YunsApp(
             try {
                 val response = withContext(Dispatchers.IO) {
                     val client = YouTubeData(key)
-                    if (request.popular) client.popular(locale.country.ifBlank { "US" }, locale.language, token)
+                    if (request.popular) client.popular(region, locale.language, token)
                     else client.search(request.text, locale.language, token, request.channelId)
                 }
                 onlineVideos = (onlineVideos + response.videos).distinctBy(Video::id)
@@ -131,19 +199,23 @@ fun YunsApp(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                onlineError = when ((error as? YouTubeApiException)?.status) {
-                    400, 401, 403, 429 -> R.string.youtube_api_access_error
-                    else -> R.string.youtube_api_error
-                }
+                onlineError = providerErrorMessage(error)
                 onlineLoading = false
             }
         }
     }
 
-    fun edit(block: () -> Unit) {
+    fun edit(successNotice: String? = null, block: () -> Unit) {
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { block() } }
-                .onSuccess { revision++ }.onFailure { snackbar.showSnackbar(operationError) }
+            try {
+                withContext(Dispatchers.IO) { block() }
+                revision++
+                successNotice?.let(::postNotice)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                snackbar.showSnackbar(operationError)
+            }
         }
     }
 
@@ -173,7 +245,14 @@ fun YunsApp(
                     }
                     db.putVideos(entries)
                 }
-            }.onSuccess { revision++ }.onFailure { snackbar.showSnackbar(invalidCatalog) }
+            }.onSuccess {
+                revision++
+                postNotice(imported)
+                snackbar.showSnackbar(imported)
+            }.onFailure {
+                if (it is CancellationException) throw it
+                snackbar.showSnackbar(invalidCatalog)
+            }
         }
     }
 
@@ -217,16 +296,19 @@ fun YunsApp(
         playback = true
     }
 
-    BackHandler(embeddedVideo != null || playback || page == Page.Settings || page == Page.List && folder != LibraryStore.ROOT) {
+    BackHandler(embeddedVideo != null || playback || page == Page.Settings ||
+        page == Page.List && folder != LibraryStore.ROOT || page == Page.Home && (searchOpen || onlineQuery != null)) {
         when {
-            embeddedVideo != null -> embeddedVideo = null
             fullscreen -> fullscreen = false
+            embeddedVideo != null -> embeddedVideo = null
             playback -> playback = false
             page == Page.Settings -> page = Page.Home
+            page == Page.Home && searchOpen -> { searchOpen = false; query = ""; cancelOnline() }
+            page == Page.Home && onlineQuery != null -> cancelOnline()
             else -> folder = snapshot.folders.firstOrNull { it.id == folder }?.parent ?: LibraryStore.ROOT
         }
     }
-    FullscreenEffect(context, playback && fullscreen && !television && !inPip)
+    FullscreenEffect(context, (playback || embeddedVideo != null) && fullscreen && !television && !inPip)
     LaunchedEffect(television, playback, inPip) {
         if (television && !playback && !inPip) tvFocus.requestFocus()
     }
@@ -236,7 +318,8 @@ fun YunsApp(
         val embedded = embeddedVideo
         if (embedded != null) {
             key(embedded.id) {
-                YouTubePlayback(embedded, embeddedStart, { embeddedVideo = null }) { position, duration ->
+                YouTubePlayback(embedded, embeddedStart, fullscreen,
+                    { embeddedVideo = null; fullscreen = false }, { fullscreen = !fullscreen }) { position, duration ->
                     edit { db.record(embedded.id, position, duration) }
                 }
             }
@@ -249,26 +332,26 @@ fun YunsApp(
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 topBar = {
-                    TopAppBar(
-                        title = {
-                            Image(
-                                painterResource(R.drawable.yuns_logo), stringResource(R.string.app_name),
-                                Modifier.width(125.dp).height(44.dp)
-                            )
-                        },
-                        actions = {
-                            FocusButton(stringResource(R.string.settings)) { page = Page.Settings }
-                            Spacer(Modifier.width(12.dp))
-                        }
+                    BrowseHeader(
+                        darkMode, unread, search = { page = Page.Home; searchOpen = true },
+                        settings = { page = Page.Settings },
+                        notifications = { unread = false; accountPanel = true }, profile = { accountPanel = false },
                     )
                 },
                 bottomBar = {
-                    if (!television) NavigationBar {
+                    if (!television) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         listOf(Page.Home, Page.List, Page.Library).forEach { tab ->
                             NavigationBarItem(
                                 selected = page == tab, onClick = { page = tab },
-                                icon = { Text(when (tab) { Page.Home -> "⌂"; Page.List -> "▤"; else -> "▣" }) },
-                                label = { Text(stringResource(tab.label)) }
+                                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                                label = { Text(stringResource(tab.label)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+                                ),
                             )
                         }
                     }
@@ -287,40 +370,52 @@ fun YunsApp(
                             }
                         }
                         if (page == Page.Settings) {
-                            SettingsPanel(mode, apiKey, onApiKey = {
-                                apiKey = it
-                                cancelOnline()
+                            BrowseSettings(mode, apiKey.isNotBlank(), savingKey, saveKey = { value ->
+                                savingKey = true
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) { provider.save(value) }
+                                        apiKey = value.trim()
+                                        cancelOnline()
+                                        recommendationPool = emptyList()
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        postNotice(keyError)
+                                        snackbar.showSnackbar(keyError)
+                                    } finally {
+                                        savingKey = false
+                                    }
+                                }
                             }) {
                                 mode = it
                                 preferences.edit().putString("theme", it).apply()
                             }
                         } else {
                             if (page == Page.Home) {
+                                if (searchOpen) {
+                                    BrowseSearch(
+                                        query, { query = it; cancelOnline() },
+                                        search = { loadOnline(OnlineQuery(text = query.trim())) },
+                                        close = { searchOpen = false; query = ""; cancelOnline() },
+                                    )
+                                } else {
+                                    HomeChips(browseFilter) { selected ->
+                                        cancelOnline()
+                                        browseFilter = selected
+                                    }
+                                }
+                            }
+                            if (page == Page.Library) {
+                                Text(stringResource(R.string.library), style = MaterialTheme.typography.headlineSmall)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FocusButton(stringResource(R.string.add_media)) { add = true }
                                     FocusButton(stringResource(R.string.import_catalog)) {
                                         importCatalog.launch(arrayOf("application/json", "text/plain"))
                                     }
+                                    FocusButton(stringResource(R.string.clear_history), enabled = snapshot.history.isNotEmpty()) { clear = true }
                                 }
-                                OutlinedTextField(
-                                    query, { query = it; cancelOnline() }, Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.search)) }, singleLine = true,
-                                )
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FocusButton(stringResource(R.string.youtube_search), enabled = query.isNotBlank()) {
-                                        loadOnline(OnlineQuery(text = query.trim()))
-                                    }
-                                    FocusButton(stringResource(R.string.youtube_popular)) {
-                                        loadOnline(OnlineQuery(popular = true))
-                                    }
-                                }
-                                if (snapshot.videos.isEmpty() && onlineQuery == null) {
-                                    Text(stringResource(R.string.empty_catalog))
-                                }
-                            }
-                            if (page == Page.Library) {
                                 Text(stringResource(R.string.history), style = MaterialTheme.typography.titleLarge)
-                                FocusButton(stringResource(R.string.clear_history), enabled = snapshot.history.isNotEmpty()) { clear = true }
                             }
                             if (page == Page.List) {
                                 val current = snapshot.folders.firstOrNull { it.id == folder }
@@ -333,14 +428,17 @@ fun YunsApp(
                                     FocusButton(stringResource(R.string.new_folder)) { editFolder = Folder(0, folder, "") }
                                 }
                             }
+                            val rails = page == Page.Home && !searchOpen && onlineQuery == null
                             val localSections = when (page) {
-                                Page.Home -> if (query.isBlank()) listOf(
+                                Page.Home -> if (!searchOpen) listOf(
+                                    R.string.youtube_popular to discovery,
                                     R.string.history to snapshot.history.take(8).map(Watch::video),
-                                    R.string.recommendations to snapshot.suggestions(
-                                        (recommendationPool + snapshot.videos).distinctBy(Video::id)
-                                    ),
+                                    R.string.recommendations to if (snapshot.history.isNotEmpty()) {
+                                        snapshot.suggestions((discovery + recommendationPool + snapshot.videos).distinctBy(Video::id))
+                                    } else emptyList(),
                                     R.string.catalog to snapshot.videos
-                                ) else listOf(R.string.results to snapshot.videos.filter { video ->
+                                ).filter { browseFilter == R.string.all_videos || it.first == browseFilter }
+                                else listOf(R.string.results to snapshot.videos.filter { video ->
                                     listOf(video.title, video.channel, video.category).any { it.contains(query.trim(), true) }
                                 })
                                 Page.List -> listOf(R.string.saved to snapshot.videos.filter { video ->
@@ -351,7 +449,23 @@ fun YunsApp(
                             val sections = if (page == Page.Home && onlineQuery != null) {
                                 listOf(R.string.youtube_results to onlineVideos) + localSections
                             } else localSections
-                            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                if (rails && (browseFilter == R.string.all_videos || browseFilter == R.string.youtube_popular)) item {
+                                    if (discoveryLoading && discovery.isEmpty()) {
+                                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                                        Text(stringResource(R.string.youtube_loading))
+                                    } else if (discoveryError != null) {
+                                        Text(stringResource(requireNotNull(discoveryError)))
+                                        FocusButton(stringResource(R.string.retry)) { discoveryRefresh++ }
+                                    } else if (apiKey.isBlank()) {
+                                        Text(stringResource(R.string.provider_unconfigured))
+                                        FocusButton(stringResource(R.string.provider_settings)) { page = Page.Settings }
+                                    }
+                                }
+                                if (rails && sections.all { it.second.isEmpty() } && !discoveryLoading) item {
+                                    Text(stringResource(if (browseFilter == R.string.all_videos) R.string.home_empty else R.string.feed_empty))
+                                }
                                 if (page == Page.Home && onlineQuery != null) item {
                                     if (onlineLoading) Text(stringResource(R.string.youtube_loading))
                                     else if (onlineError != null) Text(stringResource(requireNotNull(onlineError)))
@@ -363,21 +477,34 @@ fun YunsApp(
                                 sections.forEachIndexed { index, (label, videos) ->
                                     if (videos.isNotEmpty()) {
                                         if (page == Page.Home) item { Text(stringResource(label), style = MaterialTheme.typography.titleLarge) }
-                                        items(videos.chunked(if (wide) 3 else 1), key = { "${index}-${it.first().id}" }) { row ->
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                row.forEach { video ->
-                                                    VideoTile(
-                                                        video, snapshot.history.firstOrNull { it.video.id == video.id },
-                                                        Modifier.weight(1f), player != null || video.youtubeId != null,
-                                                        page == Page.List,
-                                                        { play(video) }, { destination = video to null },
-                                                        { destination = video to folder },
-                                                        { val source = folder; edit { db.remove(video.id, source) } },
-                                                        if (page == Page.Home && video.channelId.isNotBlank()) {
-                                                            { loadOnline(OnlineQuery(channelId = video.channelId)) }
-                                                        } else null,
-                                                    )
+                                        val card: @Composable (Video, Modifier) -> Unit = { video, cardModifier ->
+                                            VideoTile(
+                                                video, snapshot.history.firstOrNull { it.video.id == video.id },
+                                                cardModifier, player != null || video.youtubeId != null,
+                                                page == Page.List,
+                                                { play(video) }, { destination = video to null },
+                                                { destination = video to folder },
+                                                { val source = folder; edit { db.remove(video.id, source) } },
+                                                if (page == Page.Home && video.channelId.isNotBlank()) {
+                                                    { loadOnline(OnlineQuery(channelId = video.channelId)) }
+                                                } else null,
+                                            )
+                                        }
+                                        if (rails) item(key = "rail-$label") {
+                                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                items(videos, key = Video::id) { video ->
+                                                    card(video, Modifier.width(if (television) 280.dp else if (wide) 248.dp else 228.dp))
                                                 }
+                                            }
+                                        } else items(videos.chunked(if (wide) 3 else 1), key = { "${index}-${it.first().id}" }) { row ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                row.forEach { video -> card(video, Modifier.weight(1f)) }
+                                                if (wide) repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                                            }
+                                        }
+                                        if (rails && label == R.string.youtube_popular && apiKey.isNotBlank()) item {
+                                            FocusButton(stringResource(R.string.youtube_more), enabled = !onlineLoading) {
+                                                loadOnline(OnlineQuery(popular = true))
                                             }
                                         }
                                     }
@@ -398,7 +525,12 @@ fun YunsApp(
                 }
             }
         }
-        if (add) AddMediaDialog({ add = false }) { video -> edit { db.putVideo(video) } }
+        accountPanel?.let { notifications ->
+            AccountPanel(notifications, apiKey.isNotBlank(), notices, { accountPanel = null }) {
+                accountPanel = null; page = Page.Settings
+            }
+        }
+        if (add) AddMediaDialog({ add = false }) { video -> edit(added) { db.putVideo(video) } }
         if (clear) Confirm(R.string.clear_history, { clear = false }) { edit { db.clearHistory() } }
         editFolder?.let { item ->
             FolderDialog(item, { editFolder = null }) { name ->
@@ -421,30 +553,7 @@ fun YunsApp(
     }
 }
 
-@Composable
-private fun SettingsPanel(mode: String, apiKey: String, onApiKey: (String) -> Unit, onMode: (String) -> Unit) {
-    val languages = listOf("" to R.string.automatic, "en" to R.string.english, "de" to R.string.german, "ar" to R.string.arabic)
-    val selected = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge) }
-        items(listOf("auto" to R.string.automatic, "light" to R.string.light, "dark" to R.string.dark)) { (value, label) ->
-            FocusButton(stringResource(label), selected = mode == value) { onMode(value) }
-        }
-        item { Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge) }
-        items(languages) { (tag, label) ->
-            FocusButton(stringResource(label), selected = tag == selected) {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-            }
-        }
-        item { Text(stringResource(R.string.guest)) }
-        item {
-            OutlinedTextField(
-                apiKey, onApiKey, Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.youtube_api_key)) }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            )
-            Text(stringResource(R.string.youtube_api_setup))
-        }
-    }
+private fun providerErrorMessage(error: Exception): Int = when ((error as? YouTubeApiException)?.status) {
+    400, 401, 403, 429 -> R.string.youtube_api_access_error
+    else -> R.string.youtube_api_error
 }

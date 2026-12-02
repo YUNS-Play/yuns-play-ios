@@ -57,7 +57,7 @@ internal class YouTubeData(private val apiKey: String) {
             "hl" to language,
         ))
         val byId = videos(details, searching = false).associateBy(Video::id)
-        return YouTubePage(hits.mapNotNull { byId[it.id] }, response.nextToken())
+        return YouTubePage(withAvatars(hits.mapNotNull { byId[it.id] }), response.nextToken())
     }
 
     fun popular(region: String, language: String, token: String?): YouTubePage {
@@ -67,7 +67,24 @@ internal class YouTubeData(private val apiKey: String) {
         )
         token?.let { parameters["pageToken"] = it }
         val response = request("videos", parameters)
-        return YouTubePage(videos(response, searching = false), response.nextToken())
+        return YouTubePage(withAvatars(videos(response, searching = false)), response.nextToken())
+    }
+
+    private fun withAvatars(videos: List<Video>): List<Video> {
+        val channels = videos.map(Video::channelId).filter(String::isNotBlank).distinct()
+        if (channels.isEmpty()) return videos
+        val response = runCatching {
+            request("channels", mapOf("part" to "snippet", "id" to channels.joinToString(",")))
+        }.getOrNull()?.optJSONArray("items") ?: return videos
+        val avatars = buildMap {
+            for (index in 0 until response.length()) {
+                val item = response.optJSONObject(index) ?: continue
+                val url = item.optJSONObject("snippet")?.optJSONObject("thumbnails")
+                    ?.optJSONObject("default")?.optString("url").orEmpty()
+                if (url.isNotBlank()) put(item.optString("id"), url)
+            }
+        }
+        return videos.map { video -> video.copy(channelAvatar = avatars[video.channelId].orEmpty()) }
     }
 
     private fun videos(response: JSONObject, searching: Boolean): List<Video> {

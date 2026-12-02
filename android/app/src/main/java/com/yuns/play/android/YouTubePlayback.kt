@@ -49,7 +49,9 @@ internal fun openOfficialYouTube(context: Context, id: String, television: Boole
 internal fun YouTubePlayback(
     video: Video,
     position: Long,
+    fullscreen: Boolean,
     close: () -> Unit,
+    toggleFullscreen: () -> Unit,
     checkpoint: (Long, Long) -> Unit,
 ) {
     val id = requireNotNull(video.youtubeId)
@@ -103,8 +105,8 @@ internal fun YouTubePlayback(
     }
 
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
-            Text(video.title, style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.fillMaxSize().then(if (fullscreen) Modifier else Modifier.safeDrawingPadding().padding(12.dp))) {
+            if (!fullscreen) Text(video.title, style = MaterialTheme.typography.titleLarge)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 if (maxWidth >= 200.dp && maxHeight >= 200.dp) {
                     AndroidView(
@@ -141,6 +143,8 @@ internal fun YouTubePlayback(
                     webView?.let(::sample)
                     close()
                 }
+                FocusButton(stringResource(if (fullscreen) R.string.exit_fullscreen else R.string.fullscreen),
+                    onClick = toggleFullscreen)
                 FocusButton(stringResource(R.string.youtube_open)) {
                     launchError = !openOfficialYouTube(context, id, television = false)
                 }
