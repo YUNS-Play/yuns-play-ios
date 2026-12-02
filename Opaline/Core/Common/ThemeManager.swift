@@ -123,7 +123,7 @@ class ThemeManager {
         let cfg = UIImage.SymbolConfiguration(pointSize: 21, weight: .semibold)
         return UIImage(systemName: systemName, withConfiguration: cfg)
     }
-    
+
     private static func color(_ hex: UInt32) -> UIColor {
     UIColor(
         red: CGFloat((hex >> 16) & 0xFF) / 255.0,
