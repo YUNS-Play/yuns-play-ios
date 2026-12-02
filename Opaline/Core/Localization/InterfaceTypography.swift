@@ -35,8 +35,22 @@ enum InterfaceTypography {
         guard isArabic, let label else {
             return
         }
-        label.font = font(role, size: label.font.pointSize, style: style)
+        let size = label.font?.pointSize ?? UIFont.systemFontSize
+        label.font = font(role, size: size, style: style)
         label.adjustsFontForContentSizeCategory = true
+    }
+
+    static func apply(
+        _ role: Role,
+        to textView: UITextView,
+        style: UIFont.TextStyle = .body
+    ) {
+        guard isArabic else {
+            return
+        }
+        let size = textView.font?.pointSize ?? UIFont.systemFontSize
+        textView.font = font(role, size: size, style: style)
+        textView.adjustsFontForContentSizeCategory = true
     }
 
     static func titleAttributes(

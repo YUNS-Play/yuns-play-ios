@@ -18,9 +18,10 @@ enum WatchPaging {
 }
 
 /// Memoizes the last `applyDescriptionText()` output so repeat calls with
-/// the same text and theme reuse it instead of re-running `LinkifiedText`.
+/// the same text, theme and font reuse it instead of re-running `LinkifiedText`.
 struct DescriptionAttributedCache {
     let text: String
     let isDark: Bool
+    let font: UIFont
     let attributed: NSAttributedString
 }

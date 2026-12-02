@@ -68,6 +68,7 @@ extension WatchViewController {
             object: nil
         )
         addDownloadObservers()
+        observeDescriptionTextSize()
         // Only to release the orientation lock a fullscreen toggle took — the
         // rotation itself is UIKit's job. Generation runs app-wide from
         // `AppDelegate`, so there is nothing to start here.
@@ -79,6 +80,18 @@ extension WatchViewController {
                 object: nil
             )
         }
+    }
+
+    private func observeDescriptionTextSize() {
+        guard InterfaceTypography.isArabic else {
+            return
+        }
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(applyDescriptionText),
+            name: UIContentSizeCategory.didChangeNotification,
+            object: nil
+        )
     }
 
     /// Both feed the same button: one fires when a job starts, finishes or is

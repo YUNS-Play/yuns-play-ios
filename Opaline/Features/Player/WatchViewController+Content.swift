@@ -189,26 +189,31 @@ extension WatchViewController {
     /// Rebuilds the description's attributed text — called both when the
     /// video's description is applied and when the theme changes, since the
     /// link color is baked into the attributed string. The linkify pass is
-    /// skipped when neither input changed since the last call (the watch
-    /// page landing twice, or a theme re-apply with the same text).
+    /// skipped while the text, theme and font match the cached result.
+    @objc
     func applyDescriptionText() {
         let theme = ThemeManager.shared
+        let font = InterfaceTypography.isArabic
+            ? InterfaceTypography.font(.secondary, size: 13, style: .footnote)
+            : UIFont.systemFont(ofSize: 13)
         if let cached = descriptionAttributedCache,
            cached.text == descriptionText,
-           cached.isDark == theme.isDark {
+           cached.isDark == theme.isDark,
+           cached.font == font {
             descriptionLabel.attributedText = cached.attributed
             descriptionLabel.linkTextAttributes = [.foregroundColor: theme.accent]
             return
         }
         let attributed = LinkifiedText.attributedString(
             from: descriptionText,
-            font: UIFont.systemFont(ofSize: 13),
+            font: font,
             color: theme.secondaryText,
             includeTimestamps: true
         )
         descriptionAttributedCache = DescriptionAttributedCache(
             text: descriptionText,
             isDark: theme.isDark,
+            font: font,
             attributed: attributed
         )
         descriptionLabel.attributedText = attributed
