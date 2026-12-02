@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.yuns.play.android"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
     defaultConfig {
         applicationId = "com.yuns.play.android"
         minSdk = 23
@@ -19,7 +20,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
-kotlin { jvmToolchain(17) }
+kotlin {
+    jvmToolchain(17)
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
     implementation("androidx.activity:activity-compose:1.10.1")

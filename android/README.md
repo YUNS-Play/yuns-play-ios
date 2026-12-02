@@ -4,7 +4,7 @@ This independent Kotlin project uses Jetpack Compose, Media3, and SQLite. A sing
 
 ## Install a debug APK
 
-Build with JDK 17, Gradle 8.11.1, and Android SDK Platform 35 from the repository root:
+Build with JDK 17, Gradle 8.11.1, Android SDK Platform 35, and Build Tools 35.0.0 from the repository root:
 
 ```sh
 gradle -p android :app:lintDebug :app:assembleDebug

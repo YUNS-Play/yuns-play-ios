@@ -324,7 +324,7 @@ fun YunsApp(
                             }
                             if (page == Page.List) {
                                 val current = snapshot.folders.firstOrNull { it.id == folder }
-                                Text(current?.name?.ifBlank { null } ?: stringResource(R.string.my_list),
+                                Text(current?.name?.takeIf(String::isNotBlank) ?: stringResource(R.string.my_list),
                                     style = MaterialTheme.typography.titleLarge)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (folder != LibraryStore.ROOT) FocusButton(stringResource(R.string.up)) {

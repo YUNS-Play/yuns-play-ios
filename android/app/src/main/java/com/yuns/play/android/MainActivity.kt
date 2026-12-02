@@ -27,7 +27,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val television = getSystemService(UiModeManager::class.java).currentModeType ==
+        val television = getSystemService(UiModeManager::class.java)?.currentModeType ==
             Configuration.UI_MODE_TYPE_TELEVISION
         val pipAvailable = Build.VERSION.SDK_INT >= 26 && !television &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)

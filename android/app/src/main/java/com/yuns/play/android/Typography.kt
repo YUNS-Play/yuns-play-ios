@@ -24,8 +24,8 @@ fun yunsTypography(context: Context): Typography {
         if (light !in fonts || extraLight !in fonts) return@remember standard
 
         val family = FontFamily(
-            Font("fonts/$light", assets, FontWeight.Light),
-            Font("fonts/$extraLight", assets, FontWeight.ExtraLight),
+            Font(path = "fonts/$light", assetManager = assets, weight = FontWeight.Light),
+            Font(path = "fonts/$extraLight", assetManager = assets, weight = FontWeight.ExtraLight),
         )
         standard.copy(
             titleLarge = standard.titleLarge.copy(fontFamily = family, fontWeight = FontWeight.Light),
