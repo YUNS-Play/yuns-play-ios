@@ -14,7 +14,7 @@ final class SplashViewController: UIViewController {
     /// The triangle's share of the screen width, matching the launch storyboard
     /// so the handover from it is seamless. Only the background changes after
     /// that — the mark holds this size throughout, in both themes.
-    private let logoWidth: CGFloat = 0.15
+    private let logoWidth: CGFloat = 0.75
 
     private let logoView = UIImageView()
 
@@ -54,7 +54,7 @@ final class SplashViewController: UIViewController {
             logoView.widthAnchor.constraint(
                 equalTo: view.widthAnchor, multiplier: logoWidth
             ),
-            logoView.heightAnchor.constraint(equalTo: logoView.widthAnchor, multiplier: 1.017)
+            logoView.heightAnchor.constraint(equalTo: logoView.widthAnchor, multiplier: 0.3941)
         ])
     }
 
@@ -65,7 +65,7 @@ final class SplashViewController: UIViewController {
             // Lands on the theme background the next screen is painted with, so
             // the root swap isn't a flash, and the mark sits on white or black
             // exactly as the icon does.
-            self.view.backgroundColor = ThemeManager.shared.background
+            self.view.backgroundColor = .black
             self.logoView.alpha = 1
         } completion: { _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {

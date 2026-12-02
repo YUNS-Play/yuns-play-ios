@@ -26,8 +26,8 @@
                         <constraints>
                             <constraint firstItem="Yt-yL-logo" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="cx1"/>
                             <constraint firstItem="Yt-yL-logo" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="cy1"/>
-                            <constraint firstItem="Yt-yL-logo" firstAttribute="width" secondItem="Ze5-6b-2t3" secondAttribute="width" multiplier="0.15" id="w1"/>
-                            <constraint firstItem="Yt-yL-logo" firstAttribute="height" secondItem="Yt-yL-logo" secondAttribute="width" multiplier="1.017" id="ar1"/>
+                            <constraint firstItem="Yt-yL-logo" firstAttribute="width" secondItem="Ze5-6b-2t3" secondAttribute="width" multiplier="0.75" id="w1"/>
+                            <constraint firstItem="Yt-yL-logo" firstAttribute="height" secondItem="Yt-yL-logo" secondAttribute="width" multiplier="0.3941" id="ar1"/>
                         </constraints>
                     </view>
                 </viewController>
@@ -37,6 +37,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="SplashMark" width="180" height="183"/>
+        <image name="SplashMark" width="540" height="213"/>
     </resources>
 </document>
