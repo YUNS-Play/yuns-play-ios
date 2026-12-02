@@ -3,7 +3,7 @@ import UIKit
 final class HistoryViewController: UIViewController {
     static let skeletonCount = 6
     private let service: HistoryService
-    private let cache: AppCache
+    let cache: AppCache
     let channelViewControllerFactory: (
         String,
         String
@@ -13,7 +13,7 @@ final class HistoryViewController: UIViewController {
     var continuationToken: String?
     var isLoadingMore = false
     var isLoadingInitial = true
-    private let tableView = UITableView()
+    let tableView = UITableView()
     private let spinner = UIActivityIndicatorView(style: .white)
     private let emptyLabel = UILabel()
     private lazy var topBarHider = TopBarAutoHider(owner: self)
@@ -45,6 +45,7 @@ final class HistoryViewController: UIViewController {
         setupTableView()
         setupSpinner()
         setupEmpty()
+        setupLocalHistory()
         applyTheme()
         NotificationCenter.default.addObserver(
             self,
@@ -54,10 +55,6 @@ final class HistoryViewController: UIViewController {
         )
         if OAuthClient.shared.isSignedIn {
             loadFromCacheThenFetch()
-        } else {
-            spinner.stopAnimating()
-            isLoadingInitial = false
-            showSignInRequired()
         }
     }
 
@@ -125,9 +122,16 @@ final class HistoryViewController: UIViewController {
         ])
     }
 
-    private func showSignInRequired() {
-        emptyLabel.text = "library.history.signIn".localized
-        emptyLabel.isHidden = false
+    func reloadLocalHistory() {
+        spinner.stopAnimating()
+        tableView.refreshControl?.endRefreshing()
+        isLoadingInitial = false
+        isLoadingMore = false
+        continuationToken = nil
+        videos = LocalWatchHistory.shared.recent.map(\.video)
+        emptyLabel.text = "local.history.empty".localized
+        emptyLabel.isHidden = !videos.isEmpty
+        tableView.reloadData()
     }
 
     // MARK: - Theme
@@ -138,6 +142,7 @@ final class HistoryViewController: UIViewController {
         view.backgroundColor = theme.background
         tableView.backgroundColor = theme.background
         tableView.separatorColor = theme.separator
+        tableView.tableHeaderView?.tintColor = theme.accent
         if let rc = tableView.refreshControl {
             rc.tintColor = theme.secondaryText
         }
@@ -149,7 +154,7 @@ final class HistoryViewController: UIViewController {
     /// Show cached data immediately, then silently refresh in background.
     private func loadFromCacheThenFetch() {
         cache.loadHistoryFeed { [weak self] cached in
-            guard let self else {
+            guard let self, OAuthClient.shared.isSignedIn else {
                 return
             }
             if let cached, !cached.videos.isEmpty {
@@ -172,6 +177,9 @@ final class HistoryViewController: UIViewController {
         }
         service.fetchHistory { [weak self] result in
             DispatchQueue.main.async {
+                guard OAuthClient.shared.isSignedIn else {
+                    return
+                }
                 self?.spinner.stopAnimating()
                 self?.tableView.refreshControl?.endRefreshing()
                 self?.isLoadingInitial = false
@@ -187,6 +195,10 @@ final class HistoryViewController: UIViewController {
 
     @objc
     private func handleRefresh() {
+        guard OAuthClient.shared.isSignedIn else {
+            reloadLocalHistory()
+            return
+        }
         cache.clearHistoryFeed()
         fetchHistory(showSpinner: false)
     }
@@ -211,6 +223,9 @@ final class HistoryViewController: UIViewController {
             token: token
         ) { [weak self] result in
             DispatchQueue.main.async {
+                guard OAuthClient.shared.isSignedIn else {
+                    return
+                }
                 self?.isLoadingMore = false
                 if case .success(let page) = result {
                     self?.applyNextPage(page)
@@ -266,24 +281,5 @@ private extension HistoryViewController {
             continuation: continuationToken
         )
         cache.setHistoryFeed(updated)
-    }
-}
-
-extension HistoryViewController {
-    /// Drops a video the server has just removed from the watch history.
-    /// The cache is rewritten too, or the row would come back on the next
-    /// launch from the copy on disk.
-    func removeVideoFromList(id: String) {
-        guard let index = videos.firstIndex(where: { $0.id == id }) else {
-            return
-        }
-        videos.remove(at: index)
-        tableView.deleteRows(
-            at: [IndexPath(row: index, section: 0)],
-            with: .automatic
-        )
-        cache.setHistoryFeed(
-            FeedPage(videos: videos, continuation: continuationToken)
-        )
     }
 }

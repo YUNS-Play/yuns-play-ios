@@ -5,6 +5,20 @@ import UIKit
 extension HomeViewController {
     func setupToolbar() {
         ToolbarManager.shared.install(in: self)
+        guard let mark = UIImage(named: "SplashMark") else {
+            return
+        }
+        let logo = UIImageView(image: mark.withRenderingMode(.alwaysOriginal))
+        logo.contentMode = .scaleAspectFit
+        logo.isAccessibilityElement = true
+        logo.accessibilityLabel = "YUNS Play"
+        logo.accessibilityTraits = [.image, .header]
+        logo.translatesAutoresizingMaskIntoConstraints = false
+        let width = logo.widthAnchor.constraint(equalToConstant: 80)
+        width.priority = .defaultHigh
+        width.isActive = true
+        logo.heightAnchor.constraint(equalToConstant: 28).isActive = true
+        navigationItem.titleView = logo
     }
 
     /// Adopts a feed that background refresh wrote while the app was away.
@@ -28,8 +42,9 @@ extension HomeViewController {
     }
 
     func loadCachedOrFetchFeed() {
+        let generation = feedGeneration
         cache.loadHomeFeed { [weak self] cachedPage in
-            guard let self else {
+            guard let self, self.feedGeneration == generation else {
                 return
             }
             if let cachedPage {
@@ -70,7 +85,7 @@ extension HomeViewController {
     /// background refresh can be recognised as newer than the screen.
     private func applyCachedPage(_ page: FeedPage) {
         appliedFeedAt = cache.feedUpdatedAt("home") ?? Date()
-        setPage(enqueueShelves(from: page))
+        showAllPage(enqueueShelves(from: page))
     }
 
     /// Skipping revalidation on launch means the cached tokens can be hours
@@ -90,6 +105,7 @@ extension HomeViewController {
         if OAuthClient.shared.isAnonymous {
             signInEmptyView.isHidden = false
         } else {
+            errorLabel.text = "home.error.loadFailed".localized
             errorLabel.isHidden = false
         }
     }
@@ -120,11 +136,17 @@ extension HomeViewController {
         _ result: Result<FeedPage, Error>,
         ms: Int
     ) {
+        let hasVideos = (try? result.get())?.videos.isEmpty == false
+        if !OAuthClient.shared.isSignedIn, !hasVideos {
+            finishGuestFeed()
+            return
+        }
         switch result {
         case .success(let page):
             AppLog.home("network fetch done \(ms)ms videos=\(page.videos.count)")
+            let generation = feedGeneration
             expandRecommended(page) { [weak self] expanded in
-                guard let self else {
+                guard let self, self.feedGeneration == generation else {
                     return
                 }
                 self.endRefreshing()
@@ -145,6 +167,25 @@ extension HomeViewController {
         }
     }
 
+    private func finishGuestFeed() {
+        fetchGuestDiscovery(at: 0, generation: feedGeneration) { [weak self] page in
+            guard let self else {
+                return
+            }
+            self.endRefreshing()
+            self.postFeedDidSettle()
+            self.endChipDiscovery()
+            if let page {
+                self.applyFreshFeed(page)
+            } else if self.videoCount == 0 {
+                self.restoreAllFeed()
+                if self.videoCount == 0 {
+                    self.showFeedError()
+                }
+            }
+        }
+    }
+
     private func postFeedDidSettle() {
         NotificationCenter.default.post(
             name: .homeFeedDidSettle, object: nil
@@ -158,7 +199,7 @@ extension HomeViewController {
         cache.setHomeFeed(page)
         appliedFeedAt = Date()
         startFreshSession()
-        setPage(enqueueShelves(from: page))
+        showAllPage(enqueueShelves(from: page))
         rebuildChips()
         applyPendingChipReselect()
         continueChipPrefetchIfNeeded()
@@ -172,108 +213,4 @@ extension Notification.Name {
     static let homeFeedDidSettle = Notification.Name(
         "homeFeedDidSettle"
     )
-}
-
-// MARK: - Recommended shelf expansion
-
-extension HomeViewController {
-    /// Pages fetched from the first shelf before the feed is shown.
-    /// Ten videos each.
-    private static let recommendedExtraPages = 3
-
-    /// Swaps the first shelf's videos and advances its token, so the
-    /// later shelf drain carries on past what was just consumed
-    /// instead of replaying it.
-    private static func replacingFirstShelf(
-        in page: FeedPage,
-        with videos: [Video],
-        oldToken: String,
-        newToken: String?
-    ) -> FeedPage {
-        var page = page
-        page.videos = videos + page.videos.dropFirst(
-            page.shelves?.first?.count ?? 0
-        )
-        var shelves = page.shelves ?? []
-        shelves[0] = FeedShelf(
-            title: shelves[0].title,
-            count: videos.count,
-            continuation: newToken
-        )
-        page.shelves = shelves
-        page.shelfContinuations = page.shelfContinuations?.compactMap {
-            guard $0.token == oldToken else {
-                return $0
-            }
-            return newToken.map {
-                ShelfContinuation(title: shelves[0].title, token: $0)
-            }
-        }
-        return page
-    }
-
-    /// The TV home page pins the top of its first shelf — the same
-    /// video sat first for a week, and a refresh only ever swapped
-    /// the second tile. The shelf's own continuation is not pinned,
-    /// so the first shelf is deepened by a few pages and shuffled;
-    /// everything below it is left exactly as the server sent it.
-    func expandRecommended(
-        _ page: FeedPage,
-        completion: @escaping (FeedPage) -> Void
-    ) {
-        guard let shelves = page.shelves, let first = shelves.first,
-              let token = first.continuation
-        else {
-            completion(page)
-            return
-        }
-        drainRecommended(
-            token: token,
-            pagesLeft: Self.recommendedExtraPages,
-            videos: []
-        ) { extra, next in
-            var merged = Array(page.videos.prefix(first.count)) + extra
-            var seen = Set<String>()
-            merged = merged.filter { seen.insert($0.id).inserted }.shuffled()
-            AppLog.home(
-                "recommended expanded \(first.count) → \(merged.count) videos"
-            )
-            completion(Self.replacingFirstShelf(
-                in: page, with: merged, oldToken: token, newToken: next
-            ))
-        }
-    }
-
-    /// Walks the first shelf's continuation chain, collecting videos.
-    /// A failed page ends the walk with what it has — the feed still
-    /// shows, just less deep.
-    private func drainRecommended(
-        token: String,
-        pagesLeft: Int,
-        videos: [Video],
-        completion: @escaping ([Video], String?) -> Void
-    ) {
-        guard pagesLeft > 0 else {
-            completion(videos, token)
-            return
-        }
-        service.fetchNextPage(continuation: token) { [weak self] result in
-            DispatchQueue.main.async {
-                guard let self, let page = try? result.get() else {
-                    completion(videos, token)
-                    return
-                }
-                guard let next = page.continuation else {
-                    completion(videos + page.videos, nil)
-                    return
-                }
-                self.drainRecommended(
-                    token: next,
-                    pagesLeft: pagesLeft - 1,
-                    videos: videos + page.videos,
-                    completion: completion
-                )
-            }
-        }
-    }
 }

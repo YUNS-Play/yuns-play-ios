@@ -119,13 +119,29 @@ class MainTabBarController: UITabBarController {
     private func applyTheme() {
         let theme = ThemeManager.shared
         tabBar.barStyle = theme.barStyle
-        tabBar.tintColor = theme.isDark ? .white : theme.accent
-        if #available(iOS 15.0, *) {
+        tabBar.tintColor = theme.accent
+        tabBar.unselectedItemTintColor = theme.secondaryText
+        tabBar.barTintColor = theme.surface
+        if #available(iOS 13.0, *) {
             let appearance = UITabBarAppearance()
             appearance.configureWithOpaqueBackground()
             appearance.backgroundColor = theme.surface
+            appearance.shadowColor = theme.separator
+            let layouts = [
+                appearance.stackedLayoutAppearance,
+                appearance.inlineLayoutAppearance,
+                appearance.compactInlineLayoutAppearance
+            ]
+            for item in layouts {
+                item.selected.iconColor = theme.accent
+                item.selected.titleTextAttributes = [.foregroundColor: theme.accent]
+                item.normal.iconColor = theme.secondaryText
+                item.normal.titleTextAttributes = [.foregroundColor: theme.secondaryText]
+            }
             tabBar.standardAppearance = appearance
-            tabBar.scrollEdgeAppearance = appearance
+            if #available(iOS 15.0, *) {
+                tabBar.scrollEdgeAppearance = appearance
+            }
         }
         miniPlayerBar?.applyTheme()
     }

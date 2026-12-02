@@ -1,7 +1,7 @@
 import UIKit
 
-/// Library screen with a UISegmentedControl in the nav bar titleView.
-/// Three embedded child nav controllers — no push/pop, instant switching.
+/// Library screen with a full-width section switcher above its content.
+/// Embedded child navigation controllers allow instant segment switching.
 final class LibraryViewController: UIViewController {
     // MARK: - Segments
 
@@ -9,6 +9,7 @@ final class LibraryViewController: UIViewController {
         case history   = 0
         case downloads = 1
         case playlists = 2
+        case myList = 3
 
         var title: String {
             switch self {
@@ -18,6 +19,8 @@ final class LibraryViewController: UIViewController {
                 return "library.downloads".localized
             case .playlists:
                 return "library.playlists".localized
+            case .myList:
+                return "local.list.title".localized
             }
         }
     }
@@ -47,7 +50,8 @@ final class LibraryViewController: UIViewController {
                     channelViewControllerFactory:
                         dependencies.makeChannelViewController
                 )
-            )
+            ),
+            RotatingNavigationController(rootViewController: MyListViewController())
         ]
         navs.forEach { $0.setNavigationBarHidden(true, animated: false) }
         return navs
@@ -76,6 +80,7 @@ final class LibraryViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        title = "library.title".localized
         setupSegmentedControl()
         setupContentView()
         ToolbarManager.shared.install(in: self)
@@ -93,18 +98,23 @@ final class LibraryViewController: UIViewController {
 
     private func setupSegmentedControl() {
         segmentedControl.selectedSegmentIndex = 0
+        segmentedControl.apportionsSegmentWidthsByContent = true
         segmentedControl.addTarget(self, action: #selector(segmentChanged), for: .valueChanged)
-        // Size it to fit comfortably in the nav bar
-        segmentedControl.sizeToFit()
-        segmentedControl.frame.size.width = min(segmentedControl.frame.width, 360)
-        navigationItem.titleView = segmentedControl
+        segmentedControl.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(segmentedControl)
+        let guide = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            segmentedControl.topAnchor.constraint(equalTo: guide.topAnchor, constant: 4),
+            segmentedControl.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 8),
+            segmentedControl.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -8)
+        ])
     }
 
     private func setupContentView() {
         contentView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(contentView)
         NSLayoutConstraint.activate([
-            contentView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            contentView.topAnchor.constraint(equalTo: segmentedControl.bottomAnchor, constant: 4),
             contentView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             contentView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             contentView.bottomAnchor.constraint(equalTo: view.bottomAnchor)

@@ -30,6 +30,7 @@ final class VideoPlayerView: UIView {
     }
 
     var onTimeUpdate: ((Double) -> Void)?
+    var onPlayheadUpdate: ((Double) -> Void)?
     var onSkipTapped: (() -> Void)?
     var onNeedsFreshPlayer: (() -> Void)?
     var onPrevious: (() -> Void)?

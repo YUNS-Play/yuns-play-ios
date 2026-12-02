@@ -6,6 +6,13 @@ struct WatchProgress {
     var shouldShow: Bool {
         fraction > 0.03
     }
+
+    func resumeSeconds(duration: Double?) -> Double? {
+        guard let duration, duration.isFinite, duration > 0, shouldShow, fraction < 0.97 else {
+            return nil
+        }
+        return fraction * duration
+    }
 }
 
 /// Stores per-video watch progress. Written both by this device
@@ -128,11 +135,15 @@ final class WatchProgressStore {
     func progress(
         forVideoId videoId: String
     ) -> WatchProgress? {
+        if !OAuthClient.shared.isSignedIn,
+           let local = LocalWatchHistory.shared.progress(for: videoId) {
+            return local
+        }
         lock.lock()
         let frac = fractions[videoId]
         lock.unlock()
         guard let frac else {
-            return nil
+            return LocalWatchHistory.shared.progress(for: videoId)
         }
         return WatchProgress(fraction: frac)
     }
@@ -149,9 +160,10 @@ final class WatchProgressStore {
 
     func resumeSeconds(
         forVideoId videoId: String,
-        duration: Double?
+        duration: Double?,
+        respectsQueue: Bool = true
     ) -> Double? {
-        guard !suppressResume else {
+        guard !respectsQueue || !suppressResume else {
             return nil
         }
         lock.lock()
@@ -160,12 +172,7 @@ final class WatchProgressStore {
         if let link, link.videoId == videoId {
             return link.seconds
         }
-        guard let duration, duration > 0,
-              let prog = progress(forVideoId: videoId),
-              prog.shouldShow, prog.fraction < 0.97 else {
-            return nil
-        }
-        return prog.fraction * duration
+        return progress(forVideoId: videoId)?.resumeSeconds(duration: duration)
     }
 
     func clearAll() {

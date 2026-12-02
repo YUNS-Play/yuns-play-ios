@@ -15,6 +15,8 @@ extension ShortsViewController {
             openComments(for: video)
         case .share:
             share(video)
+        case .save:
+            MyListFolderPicker.save(video, from: self)
         }
     }
 

@@ -1,3 +1,4 @@
+import AVFoundation
 import UIKit
 
 // MARK: - End of item
@@ -10,6 +11,14 @@ extension WatchViewController {
     func playerItemDidPlayToEnd(
         _ notification: Notification
     ) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let item = notification.object as? AVPlayerItem,
+                  item === self.videoPlayerView?.player?.currentItem,
+                  self.localPlaybackVideoID == self.initialVideo.id else {
+                return
+            }
+            LocalWatchHistory.shared.record(self.watchPage?.video ?? self.initialVideo, fraction: 1)
+        }
         // Loop beats every autoplay path: no queue jump, no countdown. The
         // watchtime tracker keeps running with the same cpn, so the repeats
         // fold into the session it already opened instead of stacking up as

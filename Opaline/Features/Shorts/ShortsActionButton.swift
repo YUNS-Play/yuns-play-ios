@@ -18,8 +18,9 @@ final class ShortsActionButton: UIView {
     private let button = UIButton(type: .custom)
     private let label = UILabel()
 
-    init(icon: String) {
+    init(icon: String, accessibilityLabel: String? = nil) {
         super.init(frame: .zero)
+        button.accessibilityLabel = accessibilityLabel
         button.setImage(
             UIImage(named: icon)?.withRenderingMode(.alwaysTemplate),
             for: .normal

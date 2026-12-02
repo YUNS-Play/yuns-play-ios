@@ -538,3 +538,24 @@
 "settings.row.resetIdentity" = "Visitor Identity zurücksetzen";
 "library.downloads.empty" = "Videos, die du herunterlädst, werden hier angezeigt";
 "player.error.noSources" = "Alle Wiedergabequellen sind ausgeschaltet. Aktiviere mindestens eine unter „Einstellungen → Debug → Wiedergabequellen“.";
+
+/* Local watch history, recommendations and My List */
+"local.history.title" = "Zuletzt angesehen";
+"local.history.empty" = "Auf diesem Gerät wurden noch keine Videos angesehen.";
+"local.history.clear" = "Lokalen Verlauf löschen";
+"local.history.clear.message" = "Dadurch werden der Wiedergabeverlauf und gespeicherte Wiedergabepositionen auf diesem Gerät gelöscht.";
+"local.suggestions.title" = "Für dich";
+"local.suggestions.empty" = "Vorschläge erscheinen, sobald Videos verfügbar sind.";
+"local.list.title" = "Meine Liste";
+"local.list.save" = "In meiner Liste speichern";
+"local.list.chooseFolder" = "Hier speichern";
+"local.list.alreadySaved" = "Bereits hier gespeichert";
+"local.list.newFolder" = "Neuer Ordner";
+"local.list.rename" = "Ordner umbenennen";
+"local.list.folderName" = "Ordnername";
+"local.list.move" = "In Ordner verschieben";
+"local.list.moveHere" = "Hierher verschieben";
+"local.list.addToFolder" = "Zu Ordner hinzufügen";
+"local.list.remove" = "Aus Ordner entfernen";
+"local.list.deleteFolder" = "Ordner löschen?";
+"local.list.deleteFolder.message" = "Dabei werden auch Unterordner und gespeicherte Videoverweise entfernt.";

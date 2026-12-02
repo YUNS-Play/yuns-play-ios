@@ -87,6 +87,9 @@ extension HomeViewController {
         switch category.kind {
         case .feed:
             showAllFeed()
+        case .recent, .suggested:
+            endChipDiscovery()
+            showLocalCategory(category.kind)
         case .shelf:
             endChipDiscovery()
             enterShelfChip(category.label)
@@ -102,7 +105,11 @@ extension HomeViewController {
         selectedShelfTitle = nil
         chipTokens = []
         if feedRuns.isEmpty {
-            showSkeleton()
+            if OAuthClient.shared.isSignedIn || LocalWatchHistory.shared.recent.isEmpty {
+                showSkeleton()
+            } else {
+                restoreAllFeed()
+            }
             loadCachedOrFetchFeed()
         } else {
             restoreAllFeed()
@@ -147,6 +154,7 @@ extension HomeViewController {
                 case .failure(let err):
                     AppLog.home("category failed \(ms)ms: \(err)")
                     self.setPage(FeedPage(videos: [], continuation: nil))
+                    self.errorLabel.text = "home.error.loadFailed".localized
                     self.errorLabel.isHidden = false
                 }
             }

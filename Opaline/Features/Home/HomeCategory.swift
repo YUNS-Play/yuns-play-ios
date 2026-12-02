@@ -5,6 +5,8 @@ struct HomeCategory: Equatable {
     enum Kind: Equatable {
         /// The personalized home feed ("All").
         case feed
+        case recent
+        case suggested
         /// Filters the feed by a shelf title collected at runtime.
         case shelf
         /// Pulsing stand-in while shelf chips are being collected.
@@ -18,6 +20,13 @@ struct HomeCategory: Equatable {
         label: "home.category.all".localized, kind: .feed
     )
     static let placeholder = HomeCategory(label: "", kind: .placeholder)
+    static var recent: HomeCategory {
+        HomeCategory(label: "local.history.title".localized, kind: .recent)
+    }
+
+    static var suggested: HomeCategory {
+        HomeCategory(label: "local.suggestions.title".localized, kind: .suggested)
+    }
 
     /// Static tail — TV destination pages, kept after the dynamic
     /// shelf chips.

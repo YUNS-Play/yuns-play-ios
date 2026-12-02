@@ -596,3 +596,24 @@
 "settings.thumbnailQuality.maximum" = "Maximum (1280×720)";
 "settings.footer.thumbnailQuality" = "Auto picks a level from the amount of memory your device has. Higher quality means larger downloads and more memory per thumbnail, which can slow scrolling on devices with little RAM.";
 "player.error.noSources" = "No playback sources are enabled. Turn one on in Settings → Debug → Playback sources.";
+
+/* Local watch history, recommendations and My List */
+"local.history.title" = "Recently Watched";
+"local.history.empty" = "No videos watched on this device yet.";
+"local.history.clear" = "Clear Local History";
+"local.history.clear.message" = "This clears the watch history and resume points stored on this device.";
+"local.suggestions.title" = "For You";
+"local.suggestions.empty" = "Suggestions appear when videos are available.";
+"local.list.title" = "My List";
+"local.list.save" = "Save to My List";
+"local.list.chooseFolder" = "Save here";
+"local.list.alreadySaved" = "Already saved here";
+"local.list.newFolder" = "New Folder";
+"local.list.rename" = "Rename Folder";
+"local.list.folderName" = "Folder name";
+"local.list.move" = "Move to Folder";
+"local.list.moveHere" = "Move here";
+"local.list.addToFolder" = "Add to Folder";
+"local.list.remove" = "Remove from Folder";
+"local.list.deleteFolder" = "Delete Folder?";
+"local.list.deleteFolder.message" = "This also removes its subfolders and saved video references.";

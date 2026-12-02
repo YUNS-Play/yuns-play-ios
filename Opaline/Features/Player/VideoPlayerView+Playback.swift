@@ -112,6 +112,7 @@ extension VideoPlayerView {
             forInterval: interval,
             queue: .main
         ) { [weak self] time in
+            self?.onPlayheadUpdate?(time.seconds)
             self?.updateProgress(time: time)
         }
     }
@@ -260,8 +261,7 @@ extension VideoPlayerView {
         let secs = CMTimeGetSeconds(time)
         // The overlay is hidden most of the time, and while it is there is
         // nothing to redraw — but the observer still ticks 10x/sec to drive
-        // SponsorBlock, subtitles and watchtime through `onTimeUpdate`, so
-        // only the seek bar work is skipped.
+        // SponsorBlock and subtitles through `onTimeUpdate`.
         //
         // While the user drags the thumb, `onScrubChanged` owns the label
         // and the bar's fill/thumb — the periodic observer must not fight

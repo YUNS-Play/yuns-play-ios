@@ -536,3 +536,24 @@
 "settings.row.resetIdentity" = "Réinitialiser le visitor identity";
 "library.downloads.empty" = "Les vidéos que vous téléchargez s'afficheront ici";
 "player.error.noSources" = "Toutes les sources de lecture sont désactivées. Activez-en au moins une dans « Paramètres → Débogage → Sources de lecture ».";
+
+/* Local watch history, recommendations and My List */
+"local.history.title" = "Vidéos récentes";
+"local.history.empty" = "Aucune vidéo regardée sur cet appareil.";
+"local.history.clear" = "Effacer l’historique local";
+"local.history.clear.message" = "L’historique et les positions de reprise enregistrés sur cet appareil seront effacés.";
+"local.suggestions.title" = "Pour vous";
+"local.suggestions.empty" = "Les suggestions s’affichent lorsque des vidéos sont disponibles.";
+"local.list.title" = "Ma liste";
+"local.list.save" = "Ajouter à Ma liste";
+"local.list.chooseFolder" = "Enregistrer ici";
+"local.list.alreadySaved" = "Déjà enregistré ici";
+"local.list.newFolder" = "Nouveau dossier";
+"local.list.rename" = "Renommer le dossier";
+"local.list.folderName" = "Nom du dossier";
+"local.list.move" = "Déplacer vers un dossier";
+"local.list.moveHere" = "Déplacer ici";
+"local.list.addToFolder" = "Ajouter à un dossier";
+"local.list.remove" = "Retirer du dossier";
+"local.list.deleteFolder" = "Supprimer le dossier ?";
+"local.list.deleteFolder.message" = "Ses sous-dossiers et les références aux vidéos enregistrées seront aussi supprimés.";

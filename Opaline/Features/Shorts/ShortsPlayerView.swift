@@ -17,6 +17,7 @@ final class ShortsPlayerView: UIView {
         let item: AVPlayerItem
         let source: VideoSource?
         let loader: AVAssetResourceLoaderDelegate?
+        let startsAt: Double?
     }
 
     /// Seconds of video kept ahead of the playhead. The watch screen's 20
@@ -25,18 +26,20 @@ final class ShortsPlayerView: UIView {
     private static let forwardBuffer: TimeInterval = 3
     /// How much shorter than its region a short may be and still fill it.
     /// 9:16 against the region is 0.90 and fills; 1:1 is 0.51 and does not.
-    private static let minFillRatio: CGFloat = 0.75
+    static let minFillRatio: CGFloat = 0.75
 
     override static var layerClass: AnyClass { AVPlayerLayer.self }
 
     let facade = PlaybackFacade()
-    private let player = AVQueuePlayer()
+    let player = AVQueuePlayer()
     /// Internal, not private: the PlaybackContext conformance writes it
     /// from ShortsPlayerView+Playback.swift.
     let statusLabel = UILabel()
-    private var timeObserver: Any?
+    var timeObserver: Any?
     /// Mirrors the player's queue: index 0 is playing, 1 is pre-rolling.
-    private var entries: [Entry] = []
+    private(set) var entries: [Entry] = []
+    var resumePending = false
+    var isSeekingResume = false
     /// The item whose first frame is awaited; nil once it has been drawn.
     var awaitedItem: AVPlayerItem?
 
@@ -45,13 +48,14 @@ final class ShortsPlayerView: UIView {
     /// Playback position as a 0...1 fraction, for the controller's progress
     /// bar — which lives up there so it clears the tab bar.
     var onProgress: ((Double) -> Void)?
+    var onWatched: ((String, Double) -> Void)?
 
     /// The short already queued behind the current one, if any.
     var queuedVideoId: String? {
         entries.count > 1 ? entries[1].videoId : nil
     }
 
-    private var playerLayer: AVPlayerLayer? {
+    var playerLayer: AVPlayerLayer? {
         layer as? AVPlayerLayer
     }
 
@@ -111,7 +115,8 @@ final class ShortsPlayerView: UIView {
             videoId: videoId,
             item: playback.item,
             source: source,
-            loader: playback.resourceLoader
+            loader: playback.resourceLoader,
+            startsAt: playback.startsAt
         ))
     }
 
@@ -134,7 +139,8 @@ final class ShortsPlayerView: UIView {
             videoId: videoId,
             item: playback.item,
             source: source,
-            loader: playback.resourceLoader
+            loader: playback.resourceLoader,
+            startsAt: playback.startsAt
         ))
     }
 
@@ -175,6 +181,8 @@ final class ShortsPlayerView: UIView {
     /// a tick after it leaves the queue and that revealed an empty layer.
     private func hideUntilFirstFrame(of item: AVPlayerItem?) {
         awaitedItem = item
+        resumePending = item != nil
+        isSeekingResume = false
         alpha = 0
         // What the next short gets if its size never resolves; almost every
         // short is portrait and fills.
@@ -182,6 +190,7 @@ final class ShortsPlayerView: UIView {
     }
 
     func stop() {
+        LocalWatchHistory.shared.flush()
         hideUntilFirstFrame(of: nil)
         onProgress?(0)
         player.pause()
@@ -220,80 +229,5 @@ final class ShortsPlayerView: UIView {
         if let timeObserver {
             player.removeTimeObserver(timeObserver)
         }
-    }
-}
-
-// MARK: - Layer, gravity and progress
-
-private extension ShortsPlayerView {
-    /// Fills its region unless the short is far off its shape. The region is
-    /// the screen down to the tab bar, which the official app fills: a 9:16
-    /// short gives up about a tenth of its width there, a crop it survives.
-    /// A square one would give up half its height, so that is fitted instead.
-    /// A landscape region — an iPad on its side — never fills: the crop there
-    /// eats most of a portrait short, so it is fitted and takes side bands.
-    func applyGravity() {
-        guard let size = player.currentItem?.presentationSize,
-              size.width > 0, size.height > 0,
-              bounds.width > 0, bounds.height > bounds.width else {
-            setGravity(.resizeAspect)
-            return
-        }
-        let fits = size.height / size.width
-            >= bounds.height / bounds.width * Self.minFillRatio
-        setGravity(fits ? .resizeAspectFill : .resizeAspect)
-    }
-
-    /// Actions off: otherwise this is a quarter-second zoom that plays out
-    /// after the layer is revealed rather than before it.
-    func setGravity(_ gravity: AVLayerVideoGravity) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        playerLayer?.videoGravity = gravity
-        CATransaction.commit()
-    }
-
-    func setupTimeObserver() {
-        // Short interval because this also drives the reveal of the new
-        // short — at 0.25s the poster lingers visibly after the swipe.
-        let interval = CMTime(seconds: 0.05, preferredTimescale: 600)
-        timeObserver = player.addPeriodicTimeObserver(
-            forInterval: interval, queue: .main
-        ) { [weak self] time in
-            self?.reportProgress(at: time)
-        }
-    }
-
-    func reportProgress(at time: CMTime) {
-        // The awaited item is current and its clock has moved off zero: it is
-        // decoding, so the layer no longer holds the previous short's frame.
-        if let awaited = awaitedItem, player.currentItem === awaited,
-           time.seconds > 0 {
-            awaitedItem = nil
-            applyGravity()
-            alpha = 1
-        }
-        guard let duration = player.currentItem?.duration,
-              duration.isNumeric, duration.seconds > 0 else {
-            onProgress?(0)
-            return
-        }
-        onProgress?(time.seconds / duration.seconds)
-    }
-
-    func setupStatusLabel() {
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        statusLabel.textColor = .white
-        statusLabel.font = .systemFont(ofSize: 13)
-        statusLabel.textAlignment = .center
-        statusLabel.numberOfLines = 2
-        addSubview(statusLabel)
-        NSLayoutConstraint.activate([
-            statusLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-            statusLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-            statusLabel.leadingAnchor.constraint(
-                greaterThanOrEqualTo: leadingAnchor, constant: 16
-            )
-        ])
     }
 }

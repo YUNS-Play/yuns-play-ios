@@ -7,6 +7,7 @@ struct FeedRun {
     /// The originating shelf's own token (rails restore their
     /// horizontal paging with it).
     var continuation: String?
+    var relatedTo: String?
 }
 
 // MARK: - Dynamic shelf chips
@@ -27,12 +28,16 @@ extension HomeViewController {
 
     func rebuildChips() {
         var cats: [HomeCategory] = [.feed]
+        if !OAuthClient.shared.isSignedIn {
+            cats += [.recent, .suggested]
+        }
         cats += shelfTitles.map {
             HomeCategory(label: $0, kind: .shelf)
         }
         let placeholders = chipDiscoveryActive
             ? max(1, min(3, Self.chipPrefetchTarget - shelfTitles.count))
             : 0
+        let start = cats.count
         cats += Array(repeating: .placeholder, count: placeholders)
         // The static tail joins only once discovery settles — a bar
         // that is half skeleton, half finished chips looks odd.
@@ -44,7 +49,6 @@ extension HomeViewController {
             : .feed
         categories = cats
         selectedCategoryIndex = cats.firstIndex(of: selected) ?? 0
-        let start = shelfTitles.count + 1
         chipBar.setLabels(
             cats.map { $0.label },
             selected: selectedCategoryIndex,
@@ -180,7 +184,7 @@ extension HomeViewController {
                 continuation: $0.continuation
             )
         }
-        setPage(page)
+        showAllPage(page)
     }
 
     func loadMoreForChip() {

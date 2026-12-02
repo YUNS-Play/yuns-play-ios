@@ -31,12 +31,14 @@ extension WatchViewController {
         }
         if let saved = savedPlayerForBackground {
             savedPlayerForBackground = nil
+            localPlaybackVideoID = initialVideo.id
             attachToExistingPlayer(
                 player: saved, item: item
             )
             return
         }
         resetPlaybackSurfaces()
+        localPlaybackVideoID = initialVideo.id
         playerSpinner.stopAnimating()
         playerStatusLabel.isHidden = true
         PlaybackBufferPolicy.configure(item: item)
@@ -144,6 +146,9 @@ extension WatchViewController {
         on playerView: VideoPlayerView
     ) {
         sponsorBlock.attach(to: playerView)
+        playerView.onPlayheadUpdate = { [weak self] time in
+            self?.recordLocalPlayback(at: time)
+        }
         playerView.onTimeUpdate = { [weak self] time in
             if self?.pendingRecoverySeek == false {
                 self?.lastPlaybackPosition = time
@@ -160,6 +165,19 @@ extension WatchViewController {
                 sponsorBlock.segments
             )
         }
+    }
+
+    private func recordLocalPlayback(at time: Double) {
+        guard let player = videoPlayerView?.player, player.rate > 0,
+              localPlaybackVideoID == initialVideo.id, time.isFinite, time > 0,
+              !pendingRecoverySeek, pendingResumeSeek == nil,
+              videoPlayerView?.seekBar.isScrubbing != true else {
+            return
+        }
+        let duration = player.currentItem?.duration.seconds ?? 0
+        let video = watchPage?.video ?? initialVideo
+        let fraction = duration.isFinite && duration > 0 ? time / duration : 0
+        LocalWatchHistory.shared.record(video, fraction: fraction)
     }
 
     func beginNowPlayingSession(duration: Double) {
@@ -188,6 +206,8 @@ extension WatchViewController {
     }
 
     func resetPlaybackSurfaces() {
+        LocalWatchHistory.shared.flush()
+        localPlaybackVideoID = nil
         videoPlayerView?.player?.pause()
         if let existing =
             videoPlayerView?.player?.currentItem {

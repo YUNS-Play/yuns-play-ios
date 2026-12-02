@@ -536,3 +536,24 @@
 "settings.row.resetIdentity" = "Restablecer visitor identity";
 "library.downloads.empty" = "Los videos que descargues aparecerán aquí";
 "player.error.noSources" = "Todas las fuentes de reproducción están desactivadas. Activa al menos una en «Ajustes → Depuración → Fuentes de reproducción».";
+
+/* Local watch history, recommendations and My List */
+"local.history.title" = "Vistos recientemente";
+"local.history.empty" = "Aún no has visto vídeos en este dispositivo.";
+"local.history.clear" = "Borrar historial local";
+"local.history.clear.message" = "Se borrarán el historial y los puntos de reanudación guardados en este dispositivo.";
+"local.suggestions.title" = "Para ti";
+"local.suggestions.empty" = "Las sugerencias aparecerán cuando haya vídeos disponibles.";
+"local.list.title" = "Mi lista";
+"local.list.save" = "Guardar en Mi lista";
+"local.list.chooseFolder" = "Guardar aquí";
+"local.list.alreadySaved" = "Ya guardado aquí";
+"local.list.newFolder" = "Nueva carpeta";
+"local.list.rename" = "Cambiar nombre de carpeta";
+"local.list.folderName" = "Nombre de la carpeta";
+"local.list.move" = "Mover a carpeta";
+"local.list.moveHere" = "Mover aquí";
+"local.list.addToFolder" = "Añadir a una carpeta";
+"local.list.remove" = "Quitar de la carpeta";
+"local.list.deleteFolder" = "¿Eliminar carpeta?";
+"local.list.deleteFolder.message" = "También se eliminarán sus subcarpetas y las referencias a vídeos guardadas.";

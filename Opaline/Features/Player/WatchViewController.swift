@@ -92,9 +92,9 @@ final class WatchViewController: UIViewController {
     var captionTracks: [SubtitleTrack] = [], activeSubtitleLanguage: String?
     var backgroundEnteredAt: Date?, savedPlayerForBackground: AVPlayer?
     var isRecoveringPlayback = false, hasSeenPlaybackError = false
-    /// Frozen during a recovery seek: a fresh item's zeroed clock must not
-    /// overwrite where the user actually was.
+    /// Retains the old playhead while a replacement item recovers.
     var lastPlaybackPosition = 0.0, pendingRecoverySeek = false, pendingResumeSeek: CMTime?
+    var localPlaybackVideoID: String?
     let queue = PlaybackQueue.shared
 
     // MARK: - UI Elements
@@ -285,6 +285,7 @@ final class WatchViewController: UIViewController {
     // MARK: - Deinitializer
 
     deinit {
+        LocalWatchHistory.shared.flush()
         NotificationCenter.default
             .removeObserver(self)
         statusObservation?.invalidate()

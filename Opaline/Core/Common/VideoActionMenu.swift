@@ -166,6 +166,12 @@ enum VideoActionMenu {
     ) -> [PlayerMenuItem] {
         [
             PlayerMenuItem(
+                title: "local.list.save".localized,
+                iconName: "icon_bookmark"
+            ) {
+                MyListFolderPicker.save(video, from: presenter)
+            },
+            PlayerMenuItem(
                 title: "player.action.saveTo".localized,
                 iconName: "icon_bookmark"
             ) {

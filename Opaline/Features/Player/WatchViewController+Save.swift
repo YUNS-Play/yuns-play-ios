@@ -21,6 +21,35 @@ extension WatchViewController {
 
     @objc
     func saveTapped() {
+        let video = watchPage?.video ?? initialVideo
+        guard OAuthClient.shared.isSignedIn else {
+            MyListFolderPicker.save(video, from: self)
+            return
+        }
+        let sheet = UIAlertController(
+            title: "common.save".localized, message: nil, preferredStyle: .actionSheet
+        )
+        let saveLocal = UIAlertAction(
+            title: "local.list.save".localized, style: .default
+        ) { [weak self] _ in
+            guard let self else {
+                return
+            }
+            MyListFolderPicker.save(video, from: self)
+        }
+        let saveOnline = UIAlertAction(
+            title: "player.action.saveTo".localized, style: .default
+        ) { [weak self] _ in
+            self?.showYouTubePlaylists()
+        }
+        sheet.addAction(saveLocal)
+        sheet.addAction(saveOnline)
+        sheet.addAction(UIAlertAction(title: "common.cancel".localized, style: .cancel))
+        VideoActionMenu.anchorPopover(sheet, to: saveButton)
+        present(sheet, animated: true)
+    }
+
+    private func showYouTubePlaylists() {
         if let options = playlistOptions {
             presentPlaylistPicker(options)
             return

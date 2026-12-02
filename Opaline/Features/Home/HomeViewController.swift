@@ -43,6 +43,7 @@ class HomeViewController: VideosViewController {
     var categoryCache: [String: FeedPage] = [:]
     /// One rescue refetch per session when a cached token turns out dead.
     var didRevalidateAfterStaleToken = false
+    var guestRefreshScheduled = false
     /// Freshness of the feed currently on screen — compared against the
     /// cache to spot one written by background refresh.
     var appliedFeedAt = Date.distantPast
@@ -108,6 +109,10 @@ class HomeViewController: VideosViewController {
         setupToolbar()
         observeSignOut()
         observeTokenRefresh()
+        observeGuestContentChanges()
+        if !OAuthClient.shared.isSignedIn, !LocalWatchHistory.shared.recent.isEmpty {
+            restoreAllFeed()
+        }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleDidBecomeActive),
@@ -143,6 +148,8 @@ class HomeViewController: VideosViewController {
         case .shelf:
             pendingChipReselect = selectedShelfTitle
             refreshAllFeed()
+        case .recent, .suggested:
+            showLocalCategory(categories[selectedCategoryIndex].kind)
         case .feed, .placeholder:
             refreshAllFeed()
         }
@@ -168,6 +175,11 @@ class HomeViewController: VideosViewController {
                    !self.chipTokens.isEmpty {
                     chained.continuation = self.chipTokens.removeFirst()
                     page = chained
+                }
+                if self.categories[self.selectedCategoryIndex].kind == .feed, let page,
+                   let index = self.feedRuns.firstIndex(where: { $0.continuation == token }) {
+                    self.feedRuns[index].videos += page.videos
+                    self.feedRuns[index].continuation = page.continuation
                 }
                 completion(page)
             }

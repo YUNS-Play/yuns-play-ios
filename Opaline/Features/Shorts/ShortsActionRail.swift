@@ -1,7 +1,7 @@
 import UIKit
 
 /// The column of actions down the right edge of a short: like, dislike,
-/// comments, share. The channel avatar sits next to the channel name at the
+/// comments, share and save. The channel avatar sits next to the channel name at the
 /// bottom left instead, as in the official app.
 final class ShortsActionRail: UIView {
     enum Action {
@@ -12,6 +12,7 @@ final class ShortsActionRail: UIView {
         case dislike
         case comments
         case share
+        case save
     }
 
     var onAction: ((Action) -> Void)?
@@ -20,6 +21,9 @@ final class ShortsActionRail: UIView {
     private let dislike = ShortsActionButton(icon: "icon_thumb_down")
     private let comments = ShortsActionButton(icon: "icon_comment")
     private let share = ShortsActionButton(icon: "icon_share")
+    private let save = ShortsActionButton(
+        icon: "icon_bookmark", accessibilityLabel: "local.list.save".localized
+    )
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -50,7 +54,7 @@ final class ShortsActionRail: UIView {
 
     private func setupStack() {
         let stack = UIStackView(arrangedSubviews: [
-            like, dislike, comments, share
+            like, dislike, comments, share, save
         ])
         stack.axis = .vertical
         stack.spacing = 20
@@ -68,7 +72,7 @@ final class ShortsActionRail: UIView {
     private func wireActions() {
         let pairs: [(ShortsActionButton, Action)] = [
             (like, .like), (dislike, .dislike),
-            (comments, .comments), (share, .share)
+            (comments, .comments), (share, .share), (save, .save)
         ]
         for (button, action) in pairs {
             button.onTap = { [weak self] in self?.onAction?(action) }

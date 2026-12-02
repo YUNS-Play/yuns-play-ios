@@ -45,19 +45,24 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
             )
         }
         cell.onMenuTap = { [weak self] anchor in
-            guard let self else {
-                return
-            }
-            VideoActionMenu.present(
-                video: video,
-                from: self,
-                anchor: anchor,
-                onRemoved: { [weak self] in
-                    self?.removeVideoFromList(id: video.id)
-                },
-                feedbackOutcome: .removed
-            )
+            self?.showHistoryMenu(for: video, anchor: anchor)
         }
+    }
+
+    private func showHistoryMenu(for video: Video, anchor: UIView) {
+        guard OAuthClient.shared.isSignedIn else {
+            VideoActionMenu.present(video: video, from: self, anchor: anchor)
+            return
+        }
+        VideoActionMenu.present(
+            video: video,
+            from: self,
+            anchor: anchor,
+            onRemoved: { [weak self] in
+                self?.removeVideoFromList(id: video.id)
+            },
+            feedbackOutcome: .removed
+        )
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -85,5 +90,24 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
             return
         }
         loadMore()
+    }
+}
+
+extension HistoryViewController {
+    /// Drops a video the server has just removed from the watch history.
+    /// The cache is rewritten too, or the row would come back on the next
+    /// launch from the copy on disk.
+    func removeVideoFromList(id: String) {
+        guard let index = videos.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        videos.remove(at: index)
+        tableView.deleteRows(
+            at: [IndexPath(row: index, section: 0)],
+            with: .automatic
+        )
+        cache.setHistoryFeed(
+            FeedPage(videos: videos, continuation: continuationToken)
+        )
     }
 }
