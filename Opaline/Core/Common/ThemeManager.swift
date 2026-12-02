@@ -1,3 +1,4 @@
+
 import UIKit
 
 // swiftlint:disable redundant_string_enum_value
@@ -12,29 +13,26 @@ class ThemeManager {
     static let shared = ThemeManager()
     static let didChangeNotification = Notification.Name("ThemeManagerDidChange")
 
-    // Cached resolved colors — recomputed only when theme changes
-    private(set) var background: UIColor   = .black
-    private(set) var surface: UIColor      = UIColor(white: 0.1, alpha: 1)
-    private(set) var primaryText: UIColor  = .white
+    // Cached resolved colors
+    private(set) var background: UIColor = .black
+    private(set) var surface: UIColor = UIColor(white: 0.1, alpha: 1)
+    private(set) var primaryText: UIColor = .white
     private(set) var secondaryText: UIColor = UIColor(white: 0.55, alpha: 1)
-    private(set) var separator: UIColor    = UIColor(white: 0.15, alpha: 1)
-    private(set) var accent: UIColor       = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
+    private(set) var separator: UIColor = UIColor(white: 0.15, alpha: 1)
+    private(set) var accent: UIColor = UIColor(red: 0, green: 0.85, blue: 1, alpha: 1)
     private(set) var durationBackground: UIColor = UIColor.black.withAlphaComponent(0.8)
     private(set) var liveBadgeBackground: UIColor = UIColor(red: 1, green: 0, blue: 0, alpha: 0.9)
     private(set) var thumbnailPlaceholder: UIColor = UIColor(white: 0.15, alpha: 1)
     private(set) var newContentDot: UIColor = UIColor(
         red: 62 / 255, green: 166 / 255, blue: 1, alpha: 1
     )
-    private(set) var skeletonBase: UIColor    = UIColor(white: 0.13, alpha: 1)
+    private(set) var skeletonBase: UIColor = UIColor(white: 0.13, alpha: 1)
     private(set) var skeletonShimmer: UIColor = UIColor(white: 0.22, alpha: 1)
-    private(set) var skeletonBlock: UIColor   = UIColor(white: 0.18, alpha: 1)
+    private(set) var skeletonBlock: UIColor = UIColor(white: 0.18, alpha: 1)
     private(set) var barStyle: UIBarStyle = .black
     private(set) var statusBarStyle: UIStatusBarStyle = .lightContent
 
-    /// What `isDark` resolved to when the palette was last rebuilt — lets
-    /// `refreshAutoTheme` detect that the auto answer changed over time.
     private var resolvedDark = true
-    /// iOS 12 only: fires at the next schedule boundary while the app runs.
     private var boundaryTimer: Timer?
 
     var themeMode: ThemeMode {
@@ -67,9 +65,6 @@ class ThemeManager {
         set { themeMode = newValue ? .dark : .light }
     }
 
-    /// Auto mode: the system appearance where it exists (iOS 13+), a
-    /// user-configurable hour schedule on iOS 12 (Night Shift's schedule has
-    /// no public API).
     private var autoResolvesDark: Bool {
         if #available(iOS 13.0, *) {
             return UIScreen.main.traitCollection.userInterfaceStyle == .dark
@@ -81,7 +76,6 @@ class ThemeManager {
         )
     }
 
-    /// Hour (0–23) when the iOS 12 auto schedule turns dark. Default 19.
     var autoDarkStartHour: Int {
         get {
             UserDefaults.standard.object(
@@ -96,7 +90,6 @@ class ThemeManager {
         }
     }
 
-    /// Hour (0–23) when the iOS 12 auto schedule turns light again. Default 7.
     var autoDarkEndHour: Int {
         get {
             UserDefaults.standard.object(
@@ -116,8 +109,6 @@ class ThemeManager {
         scheduleBoundaryRefresh()
     }
 
-    /// Dark between `start` and `end` hours, wrapping past midnight
-    /// (19 → 7 means dark evenings and nights). Equal hours = never dark.
     static func scheduleSaysDark(hour: Int, start: Int, end: Int) -> Bool {
         if start == end {
             return false
@@ -128,17 +119,21 @@ class ThemeManager {
         return hour >= start || hour < end
     }
 
-    /// The one nav-chevron style used everywhere: the global back indicator
-    /// and the watch screen's custom back/minimize buttons.
     @available(iOS 13.0, *)
     static func navChevron(systemName: String) -> UIImage? {
         let cfg = UIImage.SymbolConfiguration(pointSize: 21, weight: .semibold)
         return UIImage(systemName: systemName, withConfiguration: cfg)
     }
 
-    /// Re-evaluates auto mode (schedule boundary crossed, system appearance
-    /// changed, app foregrounded) and republishes the theme when the answer
-    /// flipped. No-op outside auto mode or when nothing changed.
+    private static func color(_ hex: UInt32) -> UIColor {
+        return UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+            green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(hex & 0xFF) / 255.0,
+            alpha: 1.0
+        )
+    }
+
     func refreshAutoTheme() {
         scheduleBoundaryRefresh()
         guard themeMode == .auto, isDark != resolvedDark else {
@@ -149,6 +144,22 @@ class ThemeManager {
         NotificationCenter.default.post(
             name: ThemeManager.didChangeNotification, object: nil
         )
+    }
+
+    func applyGlobal() {
+        let nav = UINavigationBar.appearance()
+        nav.barStyle = barStyle
+        nav.barTintColor = background
+        nav.tintColor = accent
+        nav.titleTextAttributes = [.foregroundColor: primaryText]
+
+        let tab = UITabBar.appearance()
+        tab.barStyle = barStyle
+        tab.barTintColor = surface
+        tab.tintColor = accent
+        tab.unselectedItemTintColor = secondaryText
+
+        UITextField.appearance().keyboardAppearance = isDark ? .dark : .default
     }
 
     private func scheduleBoundaryRefresh() {
@@ -181,95 +192,31 @@ class ThemeManager {
         RunLoop.main.add(timer, forMode: .common)
         boundaryTimer = timer
     }
-    private static func color(_ hex: UInt32) -> UIColor {
-    return UIColor(
-        red: CGFloat((hex >> 16) & 0xFF) / 255.0,
-        green: CGFloat((hex >> 8) & 0xFF) / 255.0,
-        blue: CGFloat(hex & 0xFF) / 255.0,
-        alpha: 1.0
-    )
-    }
-    
+
     private func rebuildCache() {
         let dark = isDark
         resolvedDark = dark
 
         // YUNS Play — Core Colors
-        background = dark
-            ? Self.color(0x080B1C)
-            : Self.color(0xF4F6FC)
-
-        surface = dark
-            ? Self.color(0x14182B)
-            : Self.color(0xFFFFFF)
-
-        primaryText = dark
-            ? Self.color(0xF5F7FF)
-            : Self.color(0x101426)
-
-        secondaryText = dark
-            ? Self.color(0xA0A8C0)
-            : Self.color(0x59647C)
-
-        separator = dark
-            ? Self.color(0x252B43)
-            : Self.color(0xDDE2EF)
-
-        accent = dark
-            ? Self.color(0x00D9FF)
-            : Self.color(0x2454D8)
+        background = Self.color(dark ? 0x080B1C : 0xF4F6FC)
+        surface = Self.color(dark ? 0x14182B : 0xFFFFFF)
+        primaryText = Self.color(dark ? 0xF5F7FF : 0x101426)
+        secondaryText = Self.color(dark ? 0xA0A8C0 : 0x59647C)
+        separator = Self.color(dark ? 0x252B43 : 0xDDE2EF)
+        accent = Self.color(dark ? 0x00D9FF : 0x2454D8)
 
         // Video overlays
         durationBackground = UIColor.black.withAlphaComponent(0.8)
-
-        liveBadgeBackground = UIColor(
-            red: 1, green: 0, blue: 0, alpha: 0.9
-        )
-
-        thumbnailPlaceholder = dark
-            ? Self.color(0x252B43)
-            : Self.color(0xE2E6F0)
-
-        newContentDot = dark
-            ? Self.color(0x00D9FF)
-            : Self.color(0x2454D8)
+        liveBadgeBackground = UIColor(red: 1, green: 0, blue: 0, alpha: 0.9)
+        thumbnailPlaceholder = Self.color(dark ? 0x252B43 : 0xE2E6F0)
+        newContentDot = Self.color(dark ? 0x00D9FF : 0x2454D8)
 
         // Loading placeholders
-        skeletonBase = dark
-            ? Self.color(0x14182B)
-            : Self.color(0xE5E9F3)
-
-        skeletonShimmer = dark
-            ? Self.color(0x303A55)
-            : Self.color(0xF2F4FA)
-
-        skeletonBlock = dark
-            ? Self.color(0x222A42)
-            : Self.color(0xD8DEEB)
+        skeletonBase = Self.color(dark ? 0x14182B : 0xE5E9F3)
+        skeletonShimmer = Self.color(dark ? 0x303A55 : 0xF2F4FA)
+        skeletonBlock = Self.color(dark ? 0x222A42 : 0xD8DEEB)
 
         barStyle = dark ? .black : .default
         statusBarStyle = dark ? .lightContent : .default
     }
-
-
-    
-    func applyGlobal() {
-        let nav = UINavigationBar.appearance()
-        nav.barStyle = barStyle
-        nav.barTintColor = background
-        nav.tintColor = accent
-        nav.titleTextAttributes = [
-            .foregroundColor: primaryText
-        ]
-
-        let tab = UITabBar.appearance()
-        tab.barStyle = barStyle
-        tab.barTintColor = surface
-        tab.tintColor = accent
-        tab.unselectedItemTintColor = secondaryText
-
-        UITextField.appearance().keyboardAppearance =
-            isDark ? .dark : .default
-    }
-
 }
