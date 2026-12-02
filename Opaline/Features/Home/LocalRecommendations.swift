@@ -31,16 +31,19 @@ enum LocalRecommendations {
                 }
             }
         }
-        return candidates.enumerated().sorted { left, right in
+        let indexed = candidates.enumerated()
+        let ranked = indexed.sorted { left, right in
             if left.element.score == right.element.score {
                 return left.offset < right.offset
             }
             return left.element.score > right.element.score
-        }.prefix(16).map { $0.element.video }
+        }
+        return ranked.prefix(16).map { $0.element.video }
     }
 
     private static func interests(
-        from runs: [FeedRun], history: [LocalWatchHistory.Entry]
+        from runs: [FeedRun],
+        history: [LocalWatchHistory.Entry]
     ) -> Interests {
         var interests = Interests()
         var weights: [String: Int] = [:]
@@ -86,8 +89,9 @@ enum LocalRecommendations {
     private static func keywords(_ title: String) -> Set<String> {
         let stopWords: Set<String> = ["this", "that", "with", "from", "your", "video", "official"]
         let words = title.lowercased().split { !$0.isLetter && !$0.isNumber }
-        return Set(words.prefix(24).map(String.init).filter {
+        let keywords = words.prefix(24).map(String.init).filter {
             $0.count >= 4 && !stopWords.contains($0)
-        })
+        }
+        return Set(keywords)
     }
 }

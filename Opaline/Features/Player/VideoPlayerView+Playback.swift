@@ -259,9 +259,7 @@ extension VideoPlayerView {
             return
         }
         let secs = CMTimeGetSeconds(time)
-        // The overlay is hidden most of the time, and while it is there is
-        // nothing to redraw — but the observer still ticks 10x/sec to drive
-        // SponsorBlock and subtitles through `onTimeUpdate`.
+        // SponsorBlock and subtitles still need updates when the controls are hidden.
         //
         // While the user drags the thumb, `onScrubChanged` owns the label
         // and the bar's fill/thumb — the periodic observer must not fight

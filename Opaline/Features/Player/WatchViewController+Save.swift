@@ -26,11 +26,18 @@ extension WatchViewController {
             MyListFolderPicker.save(video, from: self)
             return
         }
+        presentSaveOptions(for: video)
+    }
+
+    private func presentSaveOptions(for video: Video) {
         let sheet = UIAlertController(
-            title: "common.save".localized, message: nil, preferredStyle: .actionSheet
+            title: "common.save".localized,
+            message: nil,
+            preferredStyle: .actionSheet
         )
         let saveLocal = UIAlertAction(
-            title: "local.list.save".localized, style: .default
+            title: "local.list.save".localized,
+            style: .default
         ) { [weak self] _ in
             guard let self else {
                 return
@@ -38,7 +45,8 @@ extension WatchViewController {
             MyListFolderPicker.save(video, from: self)
         }
         let saveOnline = UIAlertAction(
-            title: "player.action.saveTo".localized, style: .default
+            title: "player.action.saveTo".localized,
+            style: .default
         ) { [weak self] _ in
             self?.showYouTubePlaylists()
         }

@@ -25,12 +25,38 @@ final class MyListFolderPicker: UITableViewController {
         fatalError("init(coder:) is not supported")
     }
 
+    static func save(_ video: Video, from presenter: UIViewController) {
+        let selectionTitle = "local.list.chooseFolder".localized
+        present(video, from: presenter, selectionTitle: selectionTitle) { destination in
+            MyListStore.shared.save(video, in: destination)
+        }
+    }
+
+    static func present(
+        _ video: Video,
+        from presenter: UIViewController,
+        selectionTitle: String,
+        completion: @escaping (UUID?) -> Void
+    ) {
+        let picker = MyListFolderPicker(
+            parentID: nil,
+            video: video,
+            selectionTitle: selectionTitle,
+            completion: completion
+        )
+        let navigation = UINavigationController(rootViewController: picker)
+        navigation.modalPresentationStyle = .formSheet
+        presenter.present(navigation, animated: true)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = parentID.flatMap { store.folder($0)?.name } ?? "local.list.title".localized
         if parentID == nil {
             navigationItem.leftBarButtonItem = UIBarButtonItem(
-                barButtonSystemItem: .cancel, target: self, action: #selector(cancel)
+                barButtonSystemItem: .cancel,
+                target: self,
+                action: #selector(cancel)
             )
         }
         let theme = ThemeManager.shared
@@ -44,7 +70,8 @@ final class MyListFolderPicker: UITableViewController {
     }
 
     override func tableView(
-        _ tableView: UITableView, cellForRowAt indexPath: IndexPath
+        _ tableView: UITableView,
+        cellForRowAt indexPath: IndexPath
     ) -> UITableViewCell {
         let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
         let theme = ThemeManager.shared
@@ -88,26 +115,5 @@ final class MyListFolderPicker: UITableViewController {
     @objc
     private func cancel() {
         dismiss(animated: true)
-    }
-
-    static func save(_ video: Video, from presenter: UIViewController) {
-        let selectionTitle = "local.list.chooseFolder".localized
-        present(video, from: presenter, selectionTitle: selectionTitle) { destination in
-            MyListStore.shared.save(video, in: destination)
-        }
-    }
-
-    static func present(
-        _ video: Video,
-        from presenter: UIViewController,
-        selectionTitle: String,
-        completion: @escaping (UUID?) -> Void
-    ) {
-        let picker = MyListFolderPicker(
-            parentID: nil, video: video, selectionTitle: selectionTitle, completion: completion
-        )
-        let navigation = UINavigationController(rootViewController: picker)
-        navigation.modalPresentationStyle = .formSheet
-        presenter.present(navigation, animated: true)
     }
 }

@@ -159,33 +159,6 @@ enum VideoActionMenu {
         return items
     }
 
-    private static func saveAndShareItems(
-        video: Video,
-        from presenter: UIViewController,
-        anchor: UIView
-    ) -> [PlayerMenuItem] {
-        [
-            PlayerMenuItem(
-                title: "local.list.save".localized,
-                iconName: "icon_bookmark"
-            ) {
-                MyListFolderPicker.save(video, from: presenter)
-            },
-            PlayerMenuItem(
-                title: "player.action.saveTo".localized,
-                iconName: "icon_bookmark"
-            ) {
-                presentPlaylistPicker(for: video, from: presenter, anchor: anchor)
-            },
-            PlayerMenuItem(
-                title: "player.action.share".localized,
-                iconName: "icon_share"
-            ) {
-                shareVideo(video, from: presenter, anchor: anchor)
-            }
-        ]
-    }
-
     private static func removeItem(
         _ video: Video,
         playlist: (id: String, title: String),
@@ -225,8 +198,39 @@ enum VideoActionMenu {
         PlaybackQueue.shared.playNext(video, current: current)
         ToastView.show("video.menu.queued".localized, in: presenter.view)
     }
+}
 
-    private static func shareVideo(
+// MARK: - Saving and sharing
+
+private extension VideoActionMenu {
+    static func saveAndShareItems(
+        video: Video,
+        from presenter: UIViewController,
+        anchor: UIView
+    ) -> [PlayerMenuItem] {
+        [
+            PlayerMenuItem(
+                title: "local.list.save".localized,
+                iconName: "icon_bookmark"
+            ) {
+                MyListFolderPicker.save(video, from: presenter)
+            },
+            PlayerMenuItem(
+                title: "player.action.saveTo".localized,
+                iconName: "icon_bookmark"
+            ) {
+                presentPlaylistPicker(for: video, from: presenter, anchor: anchor)
+            },
+            PlayerMenuItem(
+                title: "player.action.share".localized,
+                iconName: "icon_share"
+            ) {
+                shareVideo(video, from: presenter, anchor: anchor)
+            }
+        ]
+    }
+
+    static func shareVideo(
         _ video: Video,
         from presenter: UIViewController,
         anchor: UIView

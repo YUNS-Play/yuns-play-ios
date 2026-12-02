@@ -22,7 +22,8 @@ final class ShortsActionRail: UIView {
     private let comments = ShortsActionButton(icon: "icon_comment")
     private let share = ShortsActionButton(icon: "icon_share")
     private let save = ShortsActionButton(
-        icon: "icon_bookmark", accessibilityLabel: "local.list.save".localized
+        icon: "icon_bookmark",
+        accessibilityLabel: "local.list.save".localized
     )
 
     override init(frame: CGRect) {

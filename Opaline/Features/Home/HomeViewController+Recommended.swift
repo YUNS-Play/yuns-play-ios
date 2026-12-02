@@ -58,14 +58,17 @@ extension HomeViewController {
             pagesLeft: Self.recommendedExtraPages,
             videos: []
         ) { extra, next in
-            var merged = Array(page.videos.prefix(first.count)) + extra
+            let merged = Array(page.videos.prefix(first.count)) + extra
             var seen = Set<String>()
-            merged = merged.filter { seen.insert($0.id).inserted }.shuffled()
+            let unique = merged.filter { seen.insert($0.id).inserted }
             AppLog.home(
-                "recommended expanded \(first.count) → \(merged.count) videos"
+                "recommended expanded \(first.count) → \(unique.count) videos"
             )
             completion(Self.replacingFirstShelf(
-                in: page, with: merged, oldToken: token, newToken: next
+                in: page,
+                with: unique.shuffled(),
+                oldToken: token,
+                newToken: next
             ))
         }
     }

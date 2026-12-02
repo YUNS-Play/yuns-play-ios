@@ -70,7 +70,8 @@ final class LocalWatchHistory {
     func progress(for videoId: String) -> WatchProgress? {
         lock.lock()
         defer { lock.unlock() }
-        return entries.first { $0.video.id == videoId }.map { WatchProgress(fraction: $0.fraction) }
+        let entry = entries.first { $0.video.id == videoId }
+        return entry.map { WatchProgress(fraction: $0.fraction) }
     }
 
     func clear() {

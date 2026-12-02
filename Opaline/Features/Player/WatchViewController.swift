@@ -77,9 +77,7 @@ final class WatchViewController: UIViewController {
     /// comments — must start only once per video. Set to the videoId whose
     /// side effects already started; nil once the controller moves on.
     var sideEffectsStartedForVideoId: String?
-    /// Cached result of the last `applyDescriptionText()` run, keyed by the
-    /// inputs that affect it, so an unrelated re-apply (e.g. the watch page
-    /// landing twice) doesn't re-run the linkify pass.
+    /// Caches the formatted description so unrelated updates reuse its links.
     var descriptionAttributedCache: DescriptionAttributedCache?
     let sponsorBlock = SponsorBlockController()
     var autoplayOverlay: AutoplayOverlayView?

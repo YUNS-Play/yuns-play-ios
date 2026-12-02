@@ -69,10 +69,12 @@ final class HistoryViewController: UIViewController {
         }
         topBarHider.handleScroll(scrollView)
     }
+}
 
-    // MARK: - Setup
+// MARK: - View setup
 
-    private func setupTableView() {
+private extension HistoryViewController {
+    func setupTableView() {
         tableView.register(
             SubscriptionVideoCell.self,
             forCellReuseIdentifier: SubscriptionVideoCell.reuseId
@@ -96,7 +98,7 @@ final class HistoryViewController: UIViewController {
         tableView.refreshControl = refresh
     }
 
-    private func setupSpinner() {
+    func setupSpinner() {
         spinner.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(spinner)
         NSLayoutConstraint.activate([
@@ -106,7 +108,7 @@ final class HistoryViewController: UIViewController {
         spinner.startAnimating()
     }
 
-    private func setupEmpty() {
+    func setupEmpty() {
         emptyLabel.textColor = .lightGray
         emptyLabel.font = UIFont.systemFont(ofSize: 15)
         emptyLabel.textAlignment = .center
@@ -121,7 +123,9 @@ final class HistoryViewController: UIViewController {
             emptyLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -32)
         ])
     }
+}
 
+extension HistoryViewController {
     func reloadLocalHistory() {
         spinner.stopAnimating()
         tableView.refreshControl?.endRefreshing()
@@ -133,11 +137,13 @@ final class HistoryViewController: UIViewController {
         emptyLabel.isHidden = !videos.isEmpty
         tableView.reloadData()
     }
+}
 
+private extension HistoryViewController {
     // MARK: - Theme
 
     @objc
-    private func applyTheme() {
+    func applyTheme() {
         let theme = ThemeManager.shared
         view.backgroundColor = theme.background
         tableView.backgroundColor = theme.background
@@ -152,7 +158,7 @@ final class HistoryViewController: UIViewController {
     // MARK: - Data
 
     /// Show cached data immediately, then silently refresh in background.
-    private func loadFromCacheThenFetch() {
+    func loadFromCacheThenFetch() {
         cache.loadHistoryFeed { [weak self] cached in
             guard let self, OAuthClient.shared.isSignedIn else {
                 return
@@ -170,7 +176,7 @@ final class HistoryViewController: UIViewController {
         }
     }
 
-    private func fetchHistory(showSpinner: Bool) {
+    func fetchHistory(showSpinner: Bool) {
         if showSpinner {
             isLoadingInitial = true
             spinner.startAnimating()
@@ -194,7 +200,7 @@ final class HistoryViewController: UIViewController {
     }
 
     @objc
-    private func handleRefresh() {
+    func handleRefresh() {
         guard OAuthClient.shared.isSignedIn else {
             reloadLocalHistory()
             return
@@ -202,7 +208,11 @@ final class HistoryViewController: UIViewController {
         cache.clearHistoryFeed()
         fetchHistory(showSpinner: false)
     }
+}
 
+// MARK: - History pagination
+
+extension HistoryViewController {
     func loadMore() {
         guard let continuation = continuationToken, !isLoadingMore else {
             return

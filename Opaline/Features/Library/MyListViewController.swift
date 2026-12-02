@@ -43,7 +43,8 @@ final class MyListViewController: UITableViewController {
     }
 
     override func tableView(
-        _ tableView: UITableView, cellForRowAt indexPath: IndexPath
+        _ tableView: UITableView,
+        cellForRowAt indexPath: IndexPath
     ) -> UITableViewCell {
         let isVideo = indexPath.section == 1
         let cell = UITableViewCell(style: isVideo ? .subtitle : .default, reuseIdentifier: nil)
@@ -77,13 +78,15 @@ final class MyListViewController: UITableViewController {
         } else {
             let folder = folders[indexPath.row - 1]
             visibleNavigationController?.pushViewController(
-                MyListViewController(folderID: folder.id), animated: true
+                MyListViewController(folderID: folder.id),
+                animated: true
             )
         }
     }
 
     override func tableView(
-        _ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath
+        _ tableView: UITableView,
+        accessoryButtonTappedForRowWith indexPath: IndexPath
     ) {
         guard let cell = tableView.cellForRow(at: indexPath) else {
             return
@@ -103,16 +106,22 @@ final class MyListViewController: UITableViewController {
         tableView.separatorColor = theme.separator
         tableView.reloadData()
     }
+}
 
-    private func showFolderActions(_ folder: MyListStore.Folder, anchor: UIView) {
+// MARK: - Folder and video actions
+
+private extension MyListViewController {
+    func showFolderActions(_ folder: MyListStore.Folder, anchor: UIView) {
         let sheet = actions(title: folder.name)
         let rename = UIAlertAction(
-            title: "local.list.rename".localized, style: .default
+            title: "local.list.rename".localized,
+            style: .default
         ) { [weak self] _ in
             self?.editName(of: folder)
         }
         let delete = UIAlertAction(
-            title: "common.delete".localized, style: .destructive
+            title: "common.delete".localized,
+            style: .destructive
         ) { [weak self] _ in
             self?.confirmDelete(folder)
         }
@@ -122,10 +131,11 @@ final class MyListViewController: UITableViewController {
         present(sheet, animated: true)
     }
 
-    private func showVideoActions(_ video: Video, anchor: UIView) {
+    func showVideoActions(_ video: Video, anchor: UIView) {
         let sheet = actions(title: video.title)
         let add = UIAlertAction(
-            title: "local.list.addToFolder".localized, style: .default
+            title: "local.list.addToFolder".localized,
+            style: .default
         ) { [weak self] _ in
             guard let self else {
                 return
@@ -133,12 +143,14 @@ final class MyListViewController: UITableViewController {
             MyListFolderPicker.save(video, from: self)
         }
         let move = UIAlertAction(
-            title: "local.list.move".localized, style: .default
+            title: "local.list.move".localized,
+            style: .default
         ) { [weak self] _ in
             self?.chooseMoveDestination(for: video)
         }
         let remove = UIAlertAction(
-            title: "local.list.remove".localized, style: .destructive
+            title: "local.list.remove".localized,
+            style: .destructive
         ) { [weak self] _ in
             guard let self else {
                 return
@@ -152,16 +164,18 @@ final class MyListViewController: UITableViewController {
         present(sheet, animated: true)
     }
 
-    private func chooseMoveDestination(for video: Video) {
+    func chooseMoveDestination(for video: Video) {
         let source = folderID
         MyListFolderPicker.present(
-            video, from: self, selectionTitle: "local.list.moveHere".localized
+            video,
+            from: self,
+            selectionTitle: "local.list.moveHere".localized
         ) { destination in
             MyListStore.shared.move(video, from: source, to: destination)
         }
     }
 
-    private func editName(of folder: MyListStore.Folder?) {
+    func editName(of folder: MyListStore.Folder?) {
         let key = folder == nil ? "local.list.newFolder" : "local.list.rename"
         let alert = UIAlertController(title: key.localized, message: nil, preferredStyle: .alert)
         alert.addTextField { field in
@@ -170,7 +184,8 @@ final class MyListViewController: UITableViewController {
         }
         alert.addAction(UIAlertAction(title: "common.cancel".localized, style: .cancel))
         let save = UIAlertAction(
-            title: "common.save".localized, style: .default
+            title: "common.save".localized,
+            style: .default
         ) { [weak self, weak alert] _ in
             guard let self, let text = alert?.textFields?.first?.text else {
                 return
@@ -189,7 +204,7 @@ final class MyListViewController: UITableViewController {
         present(alert, animated: true)
     }
 
-    private func confirmDelete(_ folder: MyListStore.Folder) {
+    func confirmDelete(_ folder: MyListStore.Folder) {
         let alert = UIAlertController(
             title: "local.list.deleteFolder".localized,
             message: "local.list.deleteFolder.message".localized,
@@ -197,7 +212,8 @@ final class MyListViewController: UITableViewController {
         )
         alert.addAction(UIAlertAction(title: "common.cancel".localized, style: .cancel))
         let delete = UIAlertAction(
-            title: "common.delete".localized, style: .destructive
+            title: "common.delete".localized,
+            style: .destructive
         ) { [weak self] _ in
             self?.store.deleteFolder(folder.id)
         }
@@ -205,7 +221,7 @@ final class MyListViewController: UITableViewController {
         present(alert, animated: true)
     }
 
-    private func actions(title: String) -> UIAlertController {
+    func actions(title: String) -> UIAlertController {
         let sheet = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: "common.cancel".localized, style: .cancel))
         return sheet

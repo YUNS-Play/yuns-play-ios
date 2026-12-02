@@ -115,7 +115,9 @@ extension HomeViewController {
         }
         let candidates = feedRuns + cachedCategoryRuns() + cachedRelatedRuns(for: history)
         return LocalRecommendations.suggest(
-            from: candidates, history: history, showShorts: showShorts
+            from: candidates,
+            history: history,
+            showShorts: showShorts
         )
     }
 
@@ -135,7 +137,9 @@ extension HomeViewController {
                 return nil
             }
             return FeedRun(
-                title: nil, videos: Array(page.relatedVideos.prefix(12)), relatedTo: entry.video.id
+                title: nil,
+                videos: Array(page.relatedVideos.prefix(12)),
+                relatedTo: entry.video.id
             )
         }
     }
