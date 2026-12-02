@@ -1,4 +1,3 @@
-
 import UIKit
 
 // swiftlint:disable redundant_string_enum_value
@@ -124,14 +123,14 @@ class ThemeManager {
         let cfg = UIImage.SymbolConfiguration(pointSize: 21, weight: .semibold)
         return UIImage(systemName: systemName, withConfiguration: cfg)
     }
-
+    
     private static func color(_ hex: UInt32) -> UIColor {
-        return UIColor(
-            red: CGFloat((hex >> 16) & 0xFF) / 255.0,
-            green: CGFloat((hex >> 8) & 0xFF) / 255.0,
-            blue: CGFloat(hex & 0xFF) / 255.0,
-            alpha: 1.0
-        )
+    UIColor(
+        red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+        green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+        blue: CGFloat(hex & 0xFF) / 255.0,
+        alpha: 1.0
+    )
     }
 
     func refreshAutoTheme() {
