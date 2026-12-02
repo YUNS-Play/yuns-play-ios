@@ -1,6 +1,11 @@
 import UIKit
 
 extension HomeViewController {
+    private var canRefreshGuestFeed: Bool {
+        !isLoadingMore && loadingRailSections.isEmpty && !isLoadingInitial && !chipDiscoveryActive
+            && collectionView?.hasUncommittedUpdates != true
+    }
+
     func observeGuestContentChanges() {
         for name in [LocalWatchHistory.didChange, .showShortsSettingDidChange] {
             NotificationCenter.default.addObserver(
@@ -64,11 +69,6 @@ extension HomeViewController {
         default:
             break
         }
-    }
-
-    private var canRefreshGuestFeed: Bool {
-        !isLoadingMore && loadingRailSections.isEmpty && !isLoadingInitial && !chipDiscoveryActive
-            && collectionView?.hasUncommittedUpdates != true
     }
 
     func fetchGuestDiscovery(
