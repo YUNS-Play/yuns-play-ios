@@ -4,7 +4,7 @@ import Foundation
 /// matching tab — cases are declared in tab-bar order, not tag order.
 enum DefaultTab: Int, CaseIterable {
     case home = 0
-    case subscriptions = 1
+    case myList = 4
     case shorts = 3
     case library = 2
 
@@ -21,6 +21,7 @@ enum DefaultTab: Int, CaseIterable {
             let raw = UserDefaults.standard.integer(
                 forKey: UserDefaultsKeys.Feed.defaultTab
             )
+            // Legacy Subscriptions tag 1 and unknown values fall back to Home.
             let stored = DefaultTab(rawValue: raw) ?? .home
             // Shorts may have been turned off since — its tab is gone, so
             // the launch tab and the settings row both fall back to Home.
@@ -40,8 +41,8 @@ enum DefaultTab: Int, CaseIterable {
         switch self {
         case .home:
             return "home.title".localized
-        case .subscriptions:
-            return "subscriptions.title".localized
+        case .myList:
+            return "local.list.title".localized
         case .shorts:
             return "shorts.shelf.title".localized
         case .library:

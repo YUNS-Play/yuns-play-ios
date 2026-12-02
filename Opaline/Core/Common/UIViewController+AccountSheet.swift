@@ -32,6 +32,7 @@ extension UIViewController {
                 self?.openOwnChannel(id: channelId, name: name)
             })
         }
+        addSubscriptionsAction(to: sheet)
         sheet.addAction(UIAlertAction(
             title: "account.signOut".localized,
             style: .destructive
@@ -67,9 +68,33 @@ extension UIViewController {
         ) { _ in
             (UIApplication.shared.delegate as? AppDelegate)?.showAuth()
         })
+        addSubscriptionsAction(to: sheet)
         sheet.addAction(UIAlertAction(title: "common.cancel".localized, style: .cancel))
         configurePopover(sheet)
         present(sheet, animated: true)
+    }
+
+    private func addSubscriptionsAction(to sheet: UIAlertController) {
+        guard let navigation = visibleNavigationController,
+              let tabs = navigation.tabBarController as? MainTabBarController,
+              !(navigation.topViewController is SubscriptionsViewController) else {
+            return
+        }
+        sheet.addAction(UIAlertAction(
+            title: "subscriptions.title".localized,
+            style: .default
+        ) { [weak navigation, weak tabs] _ in
+            guard let navigation, let tabs else {
+                return
+            }
+            let existing = navigation.viewControllers.last { $0 is SubscriptionsViewController }
+            if let existing {
+                navigation.popToViewController(existing, animated: true)
+            } else {
+                let subscriptions = tabs.dependencies.makeSubscriptionsViewController()
+                navigation.pushViewController(subscriptions, animated: true)
+            }
+        })
     }
 
     private func configurePopover(_ alert: UIAlertController) {

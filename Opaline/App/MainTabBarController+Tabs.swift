@@ -4,7 +4,7 @@ import UIKit
 
 extension MainTabBarController {
     func buildTabs() -> [UIViewController] {
-        var tabs = [makeHomeTab(), makeSubscriptionsTab()]
+        var tabs = [makeHomeTab(), makeMyListTab()]
         // Only for users who want shorts at all — the same setting that
         // hides them from every feed.
         if wantsShortsTab {
@@ -30,17 +30,16 @@ extension MainTabBarController {
         return home
     }
 
-    func makeSubscriptionsTab() -> UIViewController {
-        let subs = RotatingNavigationController(
-            rootViewController:
-                dependencies.makeSubscriptionsViewController()
+    func makeMyListTab() -> UIViewController {
+        let list = RotatingNavigationController(
+            rootViewController: MyListViewController(showsToolbar: true)
         )
-        subs.tabBarItem = UITabBarItem(
-            title: "subscriptions.title".localized,
-            image: TabBarIcons.subscriptions(),
-            tag: DefaultTab.subscriptions.tabTag
+        list.tabBarItem = UITabBarItem(
+            title: DefaultTab.myList.displayName,
+            image: TabBarIcons.myList(),
+            tag: DefaultTab.myList.tabTag
         )
-        return subs
+        return list
     }
 
     func makeLibraryTab() -> UIViewController {

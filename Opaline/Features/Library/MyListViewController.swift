@@ -3,12 +3,14 @@ import UIKit
 final class MyListViewController: UITableViewController {
     private let store = MyListStore.shared
     private let folderID: UUID?
+    private let showsToolbar: Bool
 
     private var folders: [MyListStore.Folder] { store.folders(in: folderID) }
     private var videos: [Video] { store.videos(in: folderID) }
 
-    init(folderID: UUID? = nil) {
+    init(folderID: UUID? = nil, showsToolbar: Bool = false) {
         self.folderID = folderID
+        self.showsToolbar = showsToolbar
         super.init(style: .plain)
     }
 
@@ -19,6 +21,9 @@ final class MyListViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if showsToolbar {
+            ToolbarManager.shared.install(in: self)
+        }
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 54
         NotificationCenter.default.addObserver(
@@ -105,6 +110,15 @@ final class MyListViewController: UITableViewController {
         tableView.backgroundColor = theme.background
         tableView.separatorColor = theme.separator
         tableView.reloadData()
+    }
+}
+
+extension MyListViewController: ScrollableToTop {
+    func scrollToTop() {
+        tableView.setContentOffset(
+            CGPoint(x: 0, y: -tableView.adjustedContentInset.top),
+            animated: true
+        )
     }
 }
 

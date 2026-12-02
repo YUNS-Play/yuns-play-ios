@@ -101,6 +101,7 @@ class SubscriptionsViewController: UIViewController, ScrollableToTop {
             object: nil
         )
         ToolbarManager.shared.install(in: self)
+        navigationItem.leftItemsSupplementBackButton = true
         observeTokenRefresh()
         loadInitialContent()
     }

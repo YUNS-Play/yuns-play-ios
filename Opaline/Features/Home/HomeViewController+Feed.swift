@@ -5,7 +5,7 @@ import UIKit
 extension HomeViewController {
     func setupToolbar() {
         ToolbarManager.shared.install(in: self)
-        guard let mark = UIImage(named: "SplashMark") else {
+        guard let mark = UIImage(named: "HomeNavigationLogo") else {
             return
         }
         let logo = UIImageView(image: mark.withRenderingMode(.alwaysOriginal))
@@ -14,10 +14,15 @@ extension HomeViewController {
         logo.accessibilityLabel = "YUNS Play"
         logo.accessibilityTraits = [.image, .header]
         logo.translatesAutoresizingMaskIntoConstraints = false
-        let width = logo.widthAnchor.constraint(equalToConstant: 80)
+        // The soft edge keeps the original white lettering readable in Light mode.
+        logo.layer.shadowColor = UIColor.black.cgColor
+        logo.layer.shadowOpacity = 0.85
+        logo.layer.shadowRadius = 0.8
+        logo.layer.shadowOffset = .zero
+        let width = logo.widthAnchor.constraint(equalToConstant: 100)
         width.priority = .defaultHigh
         width.isActive = true
-        logo.heightAnchor.constraint(equalToConstant: 28).isActive = true
+        logo.heightAnchor.constraint(equalToConstant: 35).isActive = true
         navigationItem.titleView = logo
     }
 
