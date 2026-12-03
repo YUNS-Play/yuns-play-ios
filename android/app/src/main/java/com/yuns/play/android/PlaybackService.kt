@@ -3,10 +3,15 @@ package com.yuns.play.android
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import okhttp3.OkHttpClient
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class PlaybackService : MediaSessionService() {
@@ -25,7 +30,11 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         library = LibraryStore.shared(this)
-        val player = ExoPlayer.Builder(this).build()
+        val mediaClient = OkHttpClient.Builder().followSslRedirects(false)
+            .connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
+        val dataSources = DefaultDataSource.Factory(this, OkHttpDataSource.Factory(mediaClient))
+        val sources = DefaultMediaSourceFactory(this).setDataSourceFactory(dataSources)
+        val player = ExoPlayer.Builder(this).setMediaSourceFactory(sources).build()
         player.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true)
         player.setHandleAudioBecomingNoisy(true)
         session = MediaSession.Builder(this, player).build()

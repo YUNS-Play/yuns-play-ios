@@ -32,12 +32,12 @@ data class Video(
     }
 }
 
-data class Folder(val id: Long, val parent: Long?, val name: String)
+data class Folder(val id: Long, val parent: Long?, val name: String, val uuid: String = "")
 data class Watch(val video: Video, val position: Long, val duration: Long, val watchedAt: Long) {
     val resumePosition: Long
         get() = if (duration <= 0 || position < 3_000 || position >= duration - 3_000) 0 else position
 }
-data class SavedReference(val folder: Long, val videoId: String)
+data class SavedReference(val folder: Long, val videoId: String, val uuid: String)
 data class LibrarySnapshot(
     val videos: List<Video>,
     val folders: List<Folder>,
@@ -48,9 +48,26 @@ data class LibrarySnapshot(
 // A transport can consume snapshots without depending on SQLite or the UI.
 interface LibrarySyncSource {
     fun snapshot(): LibrarySnapshot
+
+    fun portableSnapshot(): PortableLibrarySnapshot {
+        val library = snapshot()
+        val folders = library.folders.associateBy(Folder::id)
+        return PortableLibrarySnapshot(
+            folders = library.folders.map { folder ->
+                SyncFolder(folder.uuid, folder.parent?.let { folders[it]?.uuid }, folder.name)
+            },
+            entries = library.saved.mapNotNull { item ->
+                folders[item.folder]?.let { SyncEntry(item.uuid, it.uuid, item.videoId) }
+            },
+        )
+    }
 }
 
-class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", null, 3), LibrarySyncSource {
+data class SyncFolder(val uuid: String, val parentUuid: String?, val name: String)
+data class SyncEntry(val uuid: String, val folderUuid: String, val videoId: String)
+data class PortableLibrarySnapshot(val folders: List<SyncFolder>, val entries: List<SyncEntry>)
+
+class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", null, 4), LibrarySyncSource {
     companion object {
         const val ROOT = 1L
 
@@ -73,11 +90,13 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
         db.execSQL("INSERT INTO folder(id,name) VALUES(1,'')")
         addProviderMetadata(db)
         addChannelAvatar(db)
+        addSyncIdentifiers(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) addProviderMetadata(db)
         if (oldVersion < 3) addChannelAvatar(db)
+        if (oldVersion < 4) addSyncIdentifiers(db)
     }
 
     private fun addProviderMetadata(db: SQLiteDatabase) {
@@ -90,6 +109,33 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
     private fun addChannelAvatar(db: SQLiteDatabase) {
         db.execSQL("ALTER TABLE video ADD COLUMN channel_avatar TEXT NOT NULL DEFAULT ''")
     }
+
+    private fun addSyncIdentifiers(db: SQLiteDatabase) {
+        val uuid = "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || " +
+            "substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6)))"
+        db.execSQL("ALTER TABLE folder ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE saved ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+        db.execSQL("UPDATE folder SET uuid=$uuid")
+        db.execSQL("UPDATE saved SET uuid=$uuid")
+        db.execSQL("CREATE UNIQUE INDEX folder_uuid ON folder(uuid)")
+        db.execSQL("CREATE UNIQUE INDEX saved_uuid ON saved(uuid)")
+        db.execSQL("CREATE TABLE search_history(term TEXT PRIMARY KEY NOT NULL, used INTEGER NOT NULL)")
+    }
+
+    fun searchHistory(): List<String> = readableDatabase.read(
+        "SELECT term FROM search_history ORDER BY used DESC LIMIT 30",
+    ) { getString(0) }
+
+    fun recordSearch(query: String) {
+        val term = query.trim().take(200)
+        if (term.isEmpty()) return
+        val db = writableDatabase
+        db.execSQL("INSERT OR REPLACE INTO search_history(term,used) VALUES (?,?)",
+            arrayOf(term, System.currentTimeMillis()))
+        db.execSQL("DELETE FROM search_history WHERE term NOT IN (SELECT term FROM search_history ORDER BY used DESC LIMIT 30)")
+    }
+
+    fun clearSearchHistory() { writableDatabase.delete("search_history", null, null) }
 
     fun putVideo(video: Video) {
         val values = ContentValues().apply {
@@ -117,7 +163,9 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
     }
 
     fun folder(name: String, parent: Long): Long = writableDatabase.insertOrThrow(
-        "folder", null, ContentValues().apply { put("parent", parent); put("name", name.trim()) }
+        "folder", null, ContentValues().apply {
+            put("parent", parent); put("name", name.trim()); put("uuid", UUID.randomUUID().toString())
+        }
     )
 
     fun rename(id: Long, name: String) {
@@ -133,6 +181,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
     fun save(video: String, folder: Long) {
         writableDatabase.insertWithOnConflict("saved", null, ContentValues().apply {
             put("video", video); put("folder", folder)
+            put("uuid", UUID.randomUUID().toString())
         }, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
@@ -145,8 +194,9 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
         val db = writableDatabase
         db.beginTransaction()
         try {
-            save(video, to)
-            remove(video, from)
+            val updated = db.updateWithOnConflict("saved", ContentValues().apply { put("folder", to) },
+                "video=? AND folder=?", arrayOf(video, from.toString()), SQLiteDatabase.CONFLICT_IGNORE)
+            if (updated == 0) remove(video, from)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -161,27 +211,37 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
                 FROM video WHERE id=?""".trimIndent(),
             arrayOf(position, duration, id, System.currentTimeMillis(), id),
         )
-        db.execSQL("DELETE FROM history WHERE video NOT IN (SELECT video FROM history ORDER BY watched DESC LIMIT 200)")
     }
 
     fun clearHistory() { writableDatabase.delete("history", null, null) }
 
-    override fun snapshot(): LibrarySnapshot {
-        val db = readableDatabase
-        db.beginTransactionNonExclusive()
+    fun maintain(now: Long = System.currentTimeMillis()) {
+        val db = writableDatabase
+        db.beginTransaction()
         try {
             db.execSQL(
                 """UPDATE video SET title=substr(id, 9), channel='', category='', channel_id='',
                     thumbnail='', published='', provider_fetched=0, channel_avatar=''
                     WHERE provider_fetched > 0 AND provider_fetched <= ?""".trimIndent(),
-                arrayOf(System.currentTimeMillis() - 29L * 24 * 60 * 60 * 1_000),
+                arrayOf(now - 29L * 24 * 60 * 60 * 1_000),
             )
+            db.execSQL("DELETE FROM history WHERE video NOT IN (SELECT video FROM history ORDER BY watched DESC LIMIT 200)")
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    override fun snapshot(): LibrarySnapshot {
+        val db = readableDatabase
+        db.beginTransactionNonExclusive()
+        try {
             val result = LibrarySnapshot(
                 db.read("SELECT * FROM video ORDER BY title COLLATE NOCASE") { video() },
                 db.read("SELECT * FROM folder ORDER BY name COLLATE NOCASE") {
-                    Folder(getLong(0), if (isNull(1)) null else getLong(1), getString(2))
+                    Folder(getLong(0), if (isNull(1)) null else getLong(1), getString(2), getString(3))
                 },
-                db.read("SELECT folder,video FROM saved") { SavedReference(getLong(0), getString(1)) },
+                db.read("SELECT folder,video,uuid FROM saved") { SavedReference(getLong(0), getString(1), getString(2)) },
                 db.read("SELECT v.*,h.position,h.duration,h.watched FROM history h JOIN video v ON v.id=h.video ORDER BY h.watched DESC LIMIT 200") {
                     Watch(video(), getLong(getColumnIndexOrThrow("position")),
                         getLong(getColumnIndexOrThrow("duration")), getLong(getColumnIndexOrThrow("watched")))
@@ -205,19 +265,9 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.db", n
         }
 }
 
-fun LibrarySnapshot.suggestions(candidates: List<Video> = videos): List<Video> {
-    val recent = history.take(30).map(Watch::video)
-    val watched = history.map { it.video.id }.toSet()
-    return candidates.filterNot { it.id in watched }.sortedByDescending { candidate ->
-        recent.withIndex().sumOf { (index, video) ->
-            val weight = 3 - index / 10
-            val sameChannel = if (candidate.channelId.isNotBlank() && video.channelId.isNotBlank()) {
-                candidate.channelId == video.channelId
-            } else {
-                candidate.channel.isNotBlank() && candidate.channel.equals(video.channel, true)
-            }
-            val sameCategory = candidate.category.isNotBlank() && candidate.category.equals(video.category, true)
-            weight * ((if (sameChannel) 3 else 0) + (if (sameCategory) 2 else 0))
-        }
-    }.take(12)
-}
+fun LibrarySnapshot.suggestions(candidates: List<Video> = videos): List<Video> =
+    LocalRecommendations.suggest(
+        candidates.groupBy { it.category.takeIf(String::isNotBlank) }
+            .map { (topic, entries) -> RecommendationShelf(entries, topic) },
+        history,
+    )

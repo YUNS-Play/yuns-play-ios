@@ -92,4 +92,7 @@
     <string name="media_added">Medium zur Mediathek hinzugefügt.</string>
     <string name="video_actions">Videoaktionen</string>
     <string name="exit_fullscreen">Vollbild beenden</string>
+    <string name="clear_search_history">Suchverlauf löschen</string>
+    <string name="recent_searches">Letzte Suchanfragen</string>
+    <string name="local_suggestions">Vorschläge aus deiner Mediathek</string>
 </resources>

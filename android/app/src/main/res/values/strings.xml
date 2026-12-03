@@ -92,4 +92,7 @@
     <string name="media_added">Media added to your library.</string>
     <string name="video_actions">Video actions</string>
     <string name="exit_fullscreen">Exit fullscreen</string>
+    <string name="clear_search_history">Clear searches</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="local_suggestions">Suggestions from your library</string>
 </resources>

@@ -74,6 +74,7 @@ fun PlayerScreen(
             AndroidView(
                 factory = { context -> PlayerView(context).apply {
                     useController = !inPip
+                    setShowSubtitleButton(true)
                     layoutDirection = View.LAYOUT_DIRECTION_LTR
                     if (television) post { requestFocus() }
                 } },

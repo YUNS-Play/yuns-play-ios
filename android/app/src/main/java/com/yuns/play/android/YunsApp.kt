@@ -30,7 +30,10 @@ import androidx.media3.session.MediaController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.util.Locale
@@ -85,6 +88,8 @@ fun YunsApp(
     var unread by remember { mutableStateOf(false) }
     var onlineQuery by remember { mutableStateOf<OnlineQuery?>(null) }
     var onlineVideos by remember { mutableStateOf(emptyList<Video>()) }
+    var channelProfile by remember { mutableStateOf<ChannelProfile?>(null) }
+    var searchRevision by remember { mutableIntStateOf(0) }
     var recommendationPool by remember { mutableStateOf(emptyList<Video>()) }
     var nextToken by remember { mutableStateOf<String?>(null) }
     var onlineLoading by remember { mutableStateOf(false) }
@@ -97,6 +102,7 @@ fun YunsApp(
     var destination by remember { mutableStateOf<Pair<Video, Long?>?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val checkpointLock = remember { Mutex() }
     val tvFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
     val operationError = stringResource(R.string.operation_error)
@@ -108,7 +114,32 @@ fun YunsApp(
     val region = locale.country.ifBlank { Locale.getDefault().country.ifBlank { "US" } }
     val officialOpenError = stringResource(R.string.youtube_open_error)
     val snapshot by produceState(LibrarySnapshot(emptyList(), emptyList(), emptyList(), emptyList()), revision, playback, page, embeddedVideo) {
-        runCatching { withContext(Dispatchers.IO) { db.snapshot() } }.onSuccess { value = it }
+        runCatching { checkpointLock.withLock { withContext(Dispatchers.IO) { db.snapshot() } } }
+            .onSuccess { value = it }
+    }
+    val recentSearches by produceState(emptyList<String>(), searchOpen, searchRevision) {
+        if (searchOpen) value = withContext(Dispatchers.IO) { runCatching { db.searchHistory() }.getOrDefault(emptyList()) }
+    }
+    LaunchedEffect(db) {
+        while (true) {
+            if (withContext(Dispatchers.IO) { runCatching { db.maintain() }.isSuccess }) revision++
+            delay(24L * 60 * 60 * 1_000)
+        }
+    }
+
+    fun changeSearchHistory(query: String?) {
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    if (query == null) db.clearSearchHistory() else db.recordSearch(query)
+                }
+                searchRevision++
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                snackbar.showSnackbar(operationError)
+            }
+        }
     }
 
     SideEffect {
@@ -168,6 +199,7 @@ fun YunsApp(
         onlineJob = null
         onlineQuery = null
         onlineVideos = emptyList()
+        channelProfile = null
         nextToken = null
         onlineError = null
         onlineLoading = false
@@ -182,16 +214,22 @@ fun YunsApp(
         }
         val token = if (append) nextToken ?: return else null
         if (!append) cancelOnline()
+        if (!append && request.text.isNotBlank()) changeSearchHistory(request.text)
         onlineQuery = request
         onlineLoading = true
         onlineError = null
         onlineJob = scope.launch {
             try {
-                val response = withContext(Dispatchers.IO) {
-                    val client = YouTubeData(key)
-                    if (request.popular) client.popular(region, locale.language, token)
-                    else client.search(request.text, locale.language, token, request.channelId)
+                val (response, profile) = withContext(Dispatchers.IO) {
+                    val client: ContentProvider = YouTubeData(key)
+                    val response = if (request.popular) client.popular(region, locale.language, token)
+                        else client.search(request.text, locale.language, token, request.channelId)
+                    val profile = request.channelId?.takeUnless { append }?.let { id ->
+                        runCatching { client.channel(id, locale.language) }.getOrNull()
+                    }
+                    response to profile
                 }
+                if (!append) channelProfile = profile
                 onlineVideos = (onlineVideos + response.videos).distinctBy(Video::id)
                 recommendationPool = (response.videos + recommendationPool).distinctBy(Video::id).take(100)
                 nextToken = response.nextToken
@@ -257,7 +295,8 @@ fun YunsApp(
     }
 
     fun play(video: Video) {
-        val youtubeId = video.youtubeId
+        val target = video.playbackTarget()
+        val youtubeId = (target as? PlaybackTarget.YouTube)?.id
         if (youtubeId != null) {
             player?.pause()
             if (television) {
@@ -280,7 +319,8 @@ fun YunsApp(
             return
         }
         val controller = player ?: return
-        val item = MediaItem.Builder().setMediaId(video.id).setUri(video.url)
+        val stream = target as? PlaybackTarget.Direct ?: return
+        val item = MediaItem.Builder().setMediaId(video.id).setUri(stream.url)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(video.title).setArtist(video.channel).build())
             .build()
         if (controller.currentMediaItem?.mediaId != video.id) {
@@ -320,7 +360,11 @@ fun YunsApp(
             key(embedded.id) {
                 YouTubePlayback(embedded, embeddedStart, fullscreen,
                     { embeddedVideo = null; fullscreen = false }, { fullscreen = !fullscreen }) { position, duration ->
-                    edit { db.record(embedded.id, position, duration) }
+                    scope.launch {
+                        checkpointLock.withLock {
+                            withContext(Dispatchers.IO) { runCatching { db.record(embedded.id, position, duration) } }
+                        }
+                    }
                 }
             }
         } else if ((playback || inPip) && playing != null) {
@@ -396,7 +440,15 @@ fun YunsApp(
                                 if (searchOpen) {
                                     BrowseSearch(
                                         query, { query = it; cancelOnline() },
-                                        search = { loadOnline(OnlineQuery(text = query.trim())) },
+                                        suggestions = (recentSearches + if (query.isBlank()) emptyList()
+                                            else snapshot.videos.map(Video::title))
+                                            .distinctBy { it.lowercase(Locale.ROOT) }
+                                            .filter { it.contains(query.trim(), ignoreCase = true) && it != query }.take(4),
+                                        hasHistory = recentSearches.isNotEmpty(),
+                                        choose = { term -> query = term; cancelOnline(); changeSearchHistory(term) },
+                                        clearHistory = { changeSearchHistory(null) },
+                                        searchLocal = { cancelOnline(); changeSearchHistory(query) },
+                                        searchYouTube = { loadOnline(OnlineQuery(text = query.trim())) },
                                         close = { searchOpen = false; query = ""; cancelOnline() },
                                     )
                                 } else {
@@ -429,13 +481,15 @@ fun YunsApp(
                                 }
                             }
                             val rails = page == Page.Home && !searchOpen && onlineQuery == null
+                            val recommendations = remember(snapshot, discovery, recommendationPool) {
+                                if (snapshot.history.isEmpty()) emptyList()
+                                else snapshot.suggestions((discovery + recommendationPool + snapshot.videos).distinctBy(Video::id))
+                            }
                             val localSections = when (page) {
                                 Page.Home -> if (!searchOpen) listOf(
                                     R.string.youtube_popular to discovery,
                                     R.string.history to snapshot.history.take(8).map(Watch::video),
-                                    R.string.recommendations to if (snapshot.history.isNotEmpty()) {
-                                        snapshot.suggestions((discovery + recommendationPool + snapshot.videos).distinctBy(Video::id))
-                                    } else emptyList(),
+                                    R.string.recommendations to recommendations,
                                     R.string.catalog to snapshot.videos
                                 ).filter { browseFilter == R.string.all_videos || it.first == browseFilter }
                                 else listOf(R.string.results to snapshot.videos.filter { video ->
@@ -451,6 +505,9 @@ fun YunsApp(
                             } else localSections
                             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                if (page == Page.Home) channelProfile?.let { profile ->
+                                    item(key = "channel-profile") { ChannelHeader(profile) }
+                                }
                                 if (rails && (browseFilter == R.string.all_videos || browseFilter == R.string.youtube_popular)) item {
                                     if (discoveryLoading && discovery.isEmpty()) {
                                         LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -471,7 +528,7 @@ fun YunsApp(
                                     else if (onlineError != null) Text(stringResource(requireNotNull(onlineError)))
                                     else if (onlineVideos.isEmpty()) Text(stringResource(R.string.youtube_empty))
                                 }
-                                if (page == Page.List) items(snapshot.folders.filter { it.parent == folder }, key = { "folder-${it.id}" }) { item ->
+                                if (page == Page.List) items(snapshot.folders.filter { it.parent == folder }, key = { "folder-${it.uuid}" }) { item ->
                                     FolderRow(item, { folder = item.id }, { editFolder = item }, { deleteFolder = item })
                                 }
                                 sections.forEachIndexed { index, (label, videos) ->

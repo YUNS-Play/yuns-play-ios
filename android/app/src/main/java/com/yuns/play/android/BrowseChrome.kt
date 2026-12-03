@@ -96,7 +96,11 @@ internal fun HomeChips(selected: Int, onSelect: (Int) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun BrowseSearch(query: String, onQuery: (String) -> Unit, search: () -> Unit, close: () -> Unit) {
+internal fun BrowseSearch(
+    query: String, onQuery: (String) -> Unit, suggestions: List<String>, hasHistory: Boolean,
+    choose: (String) -> Unit, clearHistory: () -> Unit, searchLocal: () -> Unit,
+    searchYouTube: () -> Unit, close: () -> Unit,
+) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     OutlinedTextField(
@@ -104,11 +108,33 @@ internal fun BrowseSearch(query: String, onQuery: (String) -> Unit, search: () -
         label = { Text(stringResource(R.string.search)) }, singleLine = true,
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) search() }),
+        keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) searchLocal() }),
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FocusButton(stringResource(R.string.youtube_search), enabled = query.isNotBlank(), onClick = search)
+        FocusButton(stringResource(R.string.search), enabled = query.isNotBlank(), onClick = searchLocal)
+        FocusButton(stringResource(R.string.youtube_search), enabled = query.isNotBlank(), onClick = searchYouTube)
         FocusButton(stringResource(R.string.close), onClick = close)
+        if (hasHistory) FocusButton(stringResource(R.string.clear_search_history), onClick = clearHistory)
+    }
+    if (suggestions.isNotEmpty()) {
+        Text(stringResource(if (query.isBlank()) R.string.recent_searches else R.string.local_suggestions),
+            style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), maxLines = 2) {
+            suggestions.forEach { suggestion -> FocusButton(suggestion.take(60)) { choose(suggestion) } }
+        }
+    }
+}
+
+@Composable
+internal fun ChannelHeader(profile: ChannelProfile) {
+    Card {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            YouTubeThumbnail(profile.avatar, Modifier.size(56.dp))
+            Column(Modifier.weight(1f)) {
+                Text(profile.title, style = MaterialTheme.typography.headlineSmall)
+                if (profile.description.isNotBlank()) Text(profile.description, maxLines = 4)
+            }
+        }
     }
 }
 

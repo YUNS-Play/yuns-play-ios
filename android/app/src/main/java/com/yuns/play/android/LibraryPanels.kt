@@ -1,5 +1,6 @@
 package com.yuns.play.android
 
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
+@OptIn(androidx.tv.material3.ExperimentalTvMaterial3Api::class)
 internal fun FocusButton(
     title: String, modifier: Modifier = Modifier, enabled: Boolean = true,
     selected: Boolean = false, onClick: () -> Unit,
@@ -35,10 +38,26 @@ internal fun FocusButton(
         selected -> MaterialTheme.colorScheme.secondary
         else -> MaterialTheme.colorScheme.outlineVariant
     }
+    val focusModifier = modifier.onFocusChanged { focused = it.hasFocus }
+        .border(if (focused || selected) 2.dp else 1.dp, color, shape)
+    val television = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+        Configuration.UI_MODE_TYPE_TELEVISION
+    if (television) {
+        val palette = MaterialTheme.colorScheme
+        androidx.tv.material3.Button(
+            onClick = onClick, enabled = enabled, modifier = focusModifier,
+            colors = androidx.tv.material3.ButtonDefaults.colors(
+                containerColor = palette.surface, contentColor = palette.onSurface,
+                focusedContainerColor = palette.primary, focusedContentColor = palette.onPrimary,
+            ),
+        ) {
+            androidx.tv.material3.Text(title)
+        }
+        return
+    }
     OutlinedButton(
         onClick = onClick, enabled = enabled, shape = shape,
-        modifier = modifier.onFocusChanged { focused = it.hasFocus }
-            .border(if (focused || selected) 2.dp else 1.dp, color, shape),
+        modifier = focusModifier,
     ) { Text(title) }
 }
 

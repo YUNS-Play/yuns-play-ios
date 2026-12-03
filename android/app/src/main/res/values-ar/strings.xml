@@ -92,4 +92,7 @@
     <string name="media_added">أُضيفت الوسائط إلى مكتبتك.</string>
     <string name="video_actions">إجراءات الفيديو</string>
     <string name="exit_fullscreen">الخروج من ملء الشاشة</string>
+    <string name="clear_search_history">مسح سجل البحث</string>
+    <string name="recent_searches">عمليات البحث الأخيرة</string>
+    <string name="local_suggestions">اقتراحات من مكتبتك</string>
 </resources>
