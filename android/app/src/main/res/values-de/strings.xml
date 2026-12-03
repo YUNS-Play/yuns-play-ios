@@ -95,4 +95,7 @@
     <string name="clear_search_history">Suchverlauf löschen</string>
     <string name="recent_searches">Letzte Suchanfragen</string>
     <string name="local_suggestions">Vorschläge aus deiner Mediathek</string>
+    <string name="youtube_embed_identity">YouTube konnte den eingebetteten Player nicht identifizieren (153). Versuche es erneut oder öffne das Video in YouTube.</string>
+    <string name="youtube_embed_unavailable">Dieses Video ist nicht verfügbar oder darf nicht eingebettet abgespielt werden.</string>
+    <string name="youtube_embed_load_failed">Der YouTube-Player wurde nicht geladen. Prüfe deine Verbindung und versuche es erneut oder öffne das Video in YouTube.</string>
 </resources>

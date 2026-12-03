@@ -95,4 +95,7 @@
     <string name="clear_search_history">مسح سجل البحث</string>
     <string name="recent_searches">عمليات البحث الأخيرة</string>
     <string name="local_suggestions">اقتراحات من مكتبتك</string>
+    <string name="youtube_embed_identity">تعذّر على YouTube التعرّف على المشغّل المضمّن (153). أعد المحاولة أو افتح الفيديو في YouTube.</string>
+    <string name="youtube_embed_unavailable">الفيديو غير متاح أو لا يسمح مالكه بتشغيله داخل تطبيق آخر.</string>
+    <string name="youtube_embed_load_failed">تعذّر تحميل مشغّل YouTube. تحقّق من الاتصال وأعد المحاولة، أو افتح الفيديو في YouTube.</string>
 </resources>

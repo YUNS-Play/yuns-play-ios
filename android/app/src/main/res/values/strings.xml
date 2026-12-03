@@ -95,4 +95,7 @@
     <string name="clear_search_history">Clear searches</string>
     <string name="recent_searches">Recent searches</string>
     <string name="local_suggestions">Suggestions from your library</string>
+    <string name="youtube_embed_identity">YouTube could not identify this embedded player (153). Retry or open the video in YouTube.</string>
+    <string name="youtube_embed_unavailable">This video is unavailable or its owner does not allow embedded playback.</string>
+    <string name="youtube_embed_load_failed">The YouTube player did not load. Check your connection and retry, or open the video in YouTube.</string>
 </resources>
