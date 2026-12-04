@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yuns_open_youtube">YouTube öffnen</string>
+    <string name="yuns_youtube_unavailable">YouTube konnte nicht geöffnet werden.</string>
+    <string name="yuns_my_list">Meine Liste</string>
+    <string name="yuns_upstream_attribution">Basiert auf Flow von A-EDev und Mitwirkenden</string>
+</resources>

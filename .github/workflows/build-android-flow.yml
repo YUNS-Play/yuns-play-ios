@@ -1,0 +1,68 @@
+name: Build YUNS Play Flow experimental APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android-flow/**', '.github/workflows/build-android-flow.yml']
+  pull_request:
+    paths: ['android-flow/**', '.github/workflows/build-android-flow.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: 'true'
+          packages: 'platform-tools platforms;android-37.0 platforms;android-37.1 build-tools;36.0.0 build-tools;37.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble FOSS debug APKs
+        working-directory: android-flow
+        run: bash ./gradlew --no-daemon --max-workers=2 :app:assembleFossDebug
+      - name: Verify installable universal APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find android-flow/app/build/outputs/apk/foss/debug -name '*universal*.apk' -type f)
+          test "${#apks[@]}" -eq 1
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/apksigner" verify "${apks[0]}"
+          "$tools/aapt" dump badging "${apks[0]}" > flow-badging.txt
+          grep -F "package: name='com.yuns.play.android.experimental'" flow-badging.txt
+          "$tools/aapt" dump xmltree "${apks[0]}" AndroidManifest.xml > flow-manifest.txt
+          grep -F "android.intent.category.LEANBACK_LAUNCHER" flow-manifest.txt
+          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+            grep '^native-code:' flow-badging.txt | grep -F "'$abi'"
+          done
+          grep -F "uses-permission: name='android.permission.INTERNET'" flow-badging.txt
+          python3 - "${apks[0]}" <<'PY'
+          import re
+          import sys
+          from zipfile import ZIP_STORED, ZipFile
+
+          with ZipFile(sys.argv[1]) as apk:
+              dex = [entry for entry in apk.infolist() if re.fullmatch(r"classes\d*\.dex", entry.filename)]
+              if not dex or any(entry.compress_type != ZIP_STORED for entry in dex):
+                  sys.exit("Expected uncompressed DEX entries for direct loading")
+          PY
+          cp "${apks[0]}" yuns-play-flow-experimental.apk
+          sha256sum yuns-play-flow-experimental.apk > yuns-play-flow-experimental.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yuns-play-flow-experimental
+          path: |
+            yuns-play-flow-experimental.apk
+            yuns-play-flow-experimental.apk.sha256
+          if-no-files-found: error
+      - name: Run Android lint and unit tests
+        working-directory: android-flow
+        run: bash ./gradlew --no-daemon --max-workers=2 --continue :app:lintFossDebug :app:testFossDebugUnitTest

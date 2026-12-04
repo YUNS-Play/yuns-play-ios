@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Alpha copy is available in English, German and Arabic. Other locales use English fallback. -->
+    <string name="yuns_open_youtube">Open YouTube</string>
+    <string name="yuns_youtube_unavailable">YouTube could not be opened.</string>
+    <string name="yuns_my_list">My List</string>
+    <string name="yuns_upstream_attribution">Based on Flow by A-EDev and contributors</string>
+</resources>

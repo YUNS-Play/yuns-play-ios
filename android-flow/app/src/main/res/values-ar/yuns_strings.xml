@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yuns_open_youtube">فتح YouTube</string>
+    <string name="yuns_youtube_unavailable">تعذّر فتح YouTube.</string>
+    <string name="yuns_my_list">قائمتي</string>
+    <string name="yuns_upstream_attribution">مبني على مشروع Flow من A-EDev والمساهمين</string>
+</resources>
