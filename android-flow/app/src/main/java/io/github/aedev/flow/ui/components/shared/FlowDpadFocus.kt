@@ -177,11 +177,11 @@ val LocalDpadReturnFocus = staticCompositionLocalOf<DpadReturnFocus?> { null }
 fun Modifier.dpadReturnFocus(key: String): Modifier {
     val target = LocalDpadReturnFocus.current
     if (target == null || target.key != key) return this
-    val requester = remember { FocusRequester() }
-    LaunchedEffect(requester) {
+    val requester = remember(key) { FocusRequester() }
+    LaunchedEffect(target, key, requester) {
         // Lazy lists place their items in the first layout pass, after this effect starts.
         withFrameNanos {}
-        if (requester.requestFocus()) target.key = null
+        if (target.key == key && requester.requestFocus()) target.key = null
     }
     return focusRequester(requester)
 }

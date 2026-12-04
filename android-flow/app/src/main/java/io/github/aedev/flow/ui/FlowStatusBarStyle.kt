@@ -1,6 +1,6 @@
 package io.github.aedev.flow.ui
 
-import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import io.github.aedev.flow.data.local.MusicPlayerBackgroundStyle
@@ -39,7 +38,7 @@ internal fun ApplyStatusBarStyle(
     // A page's full-bleed hero is under the status bar, so its icons must be light to read on the photo.
     heroUnderStatusBar: Boolean = false,
 ) {
-    val activity = LocalContext.current as? Activity ?: return
+    val activity = LocalActivity.current ?: return
     val view = LocalView.current
     val colorScheme = MaterialTheme.colorScheme
     val musicBackgroundStyle by preferences.musicPlayerBackgroundStyle.collectAsState(initial = MusicPlayerBackgroundStyle.BLUR_GRADIENT)

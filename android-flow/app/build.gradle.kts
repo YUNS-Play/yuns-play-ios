@@ -50,8 +50,8 @@ android {
         applicationId = "com.yuns.play.android.experimental"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.1-alpha"
+        versionCode = 22
+        versionName = "0.2-alpha"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
         buildConfigField("String", "APP_LANGUAGE_TAGS", "\"${(listOf("en") + translatedLocaleTags()).joinToString(",")}\"")

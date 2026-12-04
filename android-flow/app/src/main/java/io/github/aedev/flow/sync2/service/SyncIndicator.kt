@@ -48,7 +48,7 @@ class SyncIndicator
                     context,
                 )
             ) {
-                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification())
+                NotificationHelper.postNotification(context, NOTIFICATION_ID, notification())
             }
         }
 

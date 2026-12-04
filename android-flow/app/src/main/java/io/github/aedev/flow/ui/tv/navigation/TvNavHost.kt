@@ -110,6 +110,7 @@ fun TvNavHost(
                 PlaylistsScreen(
                     fixedKind = MediaKind.Videos,
                     titleRes = R.string.yuns_my_list,
+                    onOpenSavedVideos = { navController.navigate(TvRoutes.playlist(it)) },
                     onBackClick = { navController.popBackStack() },
                     onVideoPlaylistClick = { navController.navigate(TvRoutes.playlist(it.id)) },
                     onMusicPlaylistClick = { navController.navigate(TvRoutes.musicCollection(it.id)) },

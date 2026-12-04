@@ -25,6 +25,7 @@ import io.github.aedev.flow.ui.components.shared.MediaShortsShelf
 import io.github.aedev.flow.ui.components.shared.card.MediaVideoCard
 import io.github.aedev.flow.ui.components.shared.card.VideoCardLayout
 import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
+import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.feedStripCardWidth
 import io.github.aedev.flow.ui.components.shared.rememberFeedGridPlan
 
@@ -53,13 +54,21 @@ internal fun HomeFeedGrid(
 ) {
     val videos = uiState.videos
     val channelMemoryReason = stringResource(R.string.home_reason_channel_memory)
+    val continueWatchingFirst = LocalDpadNavigation.current
     val rows =
-        remember(videos, feedLayout.columns, uiState.continueWatchingVideos.isNotEmpty(), showShorts && uiState.shorts.isNotEmpty()) {
+        remember(
+            videos,
+            feedLayout.columns,
+            uiState.continueWatchingVideos.isNotEmpty(),
+            showShorts && uiState.shorts.isNotEmpty(),
+            continueWatchingFirst,
+        ) {
             homeFeedRows(
                 videos = videos,
                 columns = feedLayout.columns,
                 showContinueWatching = uiState.continueWatchingVideos.isNotEmpty(),
                 showShorts = showShorts && uiState.shorts.isNotEmpty(),
+                continueWatchingFirst = continueWatchingFirst,
             )
         }
     val plan =

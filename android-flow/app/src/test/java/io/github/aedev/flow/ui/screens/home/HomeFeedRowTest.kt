@@ -30,8 +30,18 @@ class HomeFeedRowTest {
     }
 
     @Test
-    fun `no videos means no shelves`() {
-        assertThat(homeFeedRows(emptyList(), columns = 3, showContinueWatching = true, showShorts = true)).isEmpty()
+    fun `saved viewing progress can be shown without recommendations`() {
+        assertThat(homeFeedRows(emptyList(), columns = 3, showContinueWatching = true, showShorts = true))
+            .containsExactly(HomeFeedRow.ContinueWatching)
+        assertThat(homeFeedRows(emptyList(), columns = 3, showContinueWatching = false, showShorts = true)).isEmpty()
+    }
+
+    @Test
+    fun `TV can show resume first without breaking the first video row`() {
+        val rows = homeFeedRows(videos(4), columns = 3, showContinueWatching = true, showShorts = true, continueWatchingFirst = true)
+        assertThat(rows.map { it.key })
+            .containsExactly("continue_watching_shelf", "0", "1", "2", "shorts_shelf", "3")
+            .inOrder()
     }
 
     private fun videos(count: Int) =

@@ -270,7 +270,7 @@ private fun TvPlayerTitle(
             text = video.title,
             style = MaterialTheme.typography.titleLarge,
             color = PlayerScrimContent,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Row(

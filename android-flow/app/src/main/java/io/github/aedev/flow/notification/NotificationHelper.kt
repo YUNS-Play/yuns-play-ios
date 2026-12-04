@@ -272,7 +272,7 @@ object NotificationHelper {
         }
     }
 
-    private fun postNotification(context: Context, id: Int, notification: Notification) {
+    internal fun postNotification(context: Context, id: Int, notification: Notification) {
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (_: SecurityException) {

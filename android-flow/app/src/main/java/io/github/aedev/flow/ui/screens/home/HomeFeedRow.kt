@@ -32,12 +32,16 @@ internal fun homeFeedRows(
     columns: Int,
     showContinueWatching: Boolean,
     showShorts: Boolean,
+    continueWatchingFirst: Boolean = false,
 ): List<HomeFeedRow> {
-    if (videos.isEmpty()) return emptyList()
+    if (videos.isEmpty()) {
+        return if (showContinueWatching) listOf(HomeFeedRow.ContinueWatching) else emptyList()
+    }
     val firstRun = columns.coerceAtLeast(1).coerceAtMost(videos.size)
     return buildList {
+        if (showContinueWatching && continueWatchingFirst) add(HomeFeedRow.ContinueWatching)
         videos.take(firstRun).mapTo(this, HomeFeedRow::VideoCard)
-        if (showContinueWatching) add(HomeFeedRow.ContinueWatching)
+        if (showContinueWatching && !continueWatchingFirst) add(HomeFeedRow.ContinueWatching)
         if (showShorts) add(HomeFeedRow.Shorts)
         videos.drop(firstRun).mapTo(this, HomeFeedRow::VideoCard)
     }

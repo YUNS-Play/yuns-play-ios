@@ -120,7 +120,7 @@ private fun SafeAsyncImage(
             val context = LocalPlatformContext.current
             val animateThumbnail = !LocalDpadNavigation.current
             val request =
-                remember(currentModel, placeholderKey, animateThumbnail) {
+                remember(context, currentModel, placeholderKey, animateThumbnail) {
                     val localFrame = (currentModel as? String)?.let(::localVideoFrameFor)
                     if (animateThumbnail && placeholderKey == null && localFrame == null) {
                         currentModel

@@ -107,7 +107,8 @@ internal fun rhythmBySource(
     val (subscribed, others) = rest.partition(isSubscribed)
     if (subscribed.isEmpty() || others.isEmpty()) return videos
     val subs = ArrayDeque(subscribed)
-    val lanes = OTHER_LANE_TURNS.map { lane -> ArrayDeque(others.filter { sourceOf(it) == lane }) }
+    val bySource = others.groupBy(sourceOf)
+    val lanes = OTHER_LANE_TURNS.map { lane -> ArrayDeque(bySource[lane].orEmpty()) }
     val out = ArrayList<Video>(videos.size)
     out += videos.take(keepTop)
     var turn = 0

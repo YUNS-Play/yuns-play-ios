@@ -199,6 +199,7 @@ fun NavGraphBuilder.flowAppGraph(
         PlaylistsScreen(
             fixedKind = io.github.aedev.flow.ui.components.shared.MediaKind.Videos,
             titleRes = io.github.aedev.flow.R.string.yuns_my_list,
+            onOpenSavedVideos = { navController.navigate("playlist/$it") },
             onBackClick = { navController.popBackStack() },
             onVideoPlaylistClick = { navController.navigate("playlist/${it.id}") },
             onMusicPlaylistClick = { mediaNavigator.openMusicPlaylist(it.id) },

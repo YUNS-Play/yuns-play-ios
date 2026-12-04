@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.entity.NotificationEntity
@@ -54,7 +53,6 @@ object SubscriptionNotifications {
             )
         }
 
-        val manager = NotificationManagerCompat.from(context)
         val multiple = videos.size > 1
         val locale = context.resources.configuration.locales[0]
         val now = System.currentTimeMillis()
@@ -101,7 +99,7 @@ object SubscriptionNotifications {
                     )
                 }
             }
-            manager.notify(notifId, builder.build())
+            NotificationHelper.postNotification(context, notifId, builder.build())
         }
 
         if (!multiple) return
@@ -156,6 +154,6 @@ object SubscriptionNotifications {
                 .setNumber(videos.size)
                 .build()
 
-        manager.notify(NOTIFICATION_NEW_VIDEO_SUMMARY, summaryNotification)
+        NotificationHelper.postNotification(context, NOTIFICATION_NEW_VIDEO_SUMMARY, summaryNotification)
     }
 }

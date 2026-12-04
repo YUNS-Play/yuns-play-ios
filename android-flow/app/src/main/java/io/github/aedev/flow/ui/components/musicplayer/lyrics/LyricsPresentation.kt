@@ -70,7 +70,7 @@ internal object LyricsRomanizer {
     }
 
     fun transliterate(text: String): String? {
-        if (!needsRomanization(text)) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !needsRomanization(text)) return null
         val transliterator = transliterator ?: return null
         return transliterator
             .transliterate(spaceBetweenScripts(text))

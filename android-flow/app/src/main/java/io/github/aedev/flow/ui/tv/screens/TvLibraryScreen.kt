@@ -1,13 +1,14 @@
 package io.github.aedev.flow.ui.tv.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
 import io.github.aedev.flow.ui.components.library.LibrarySection
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.MediaKind
+import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
 import io.github.aedev.flow.ui.screens.library.LibraryViewModel
 import io.github.aedev.flow.ui.screens.library.libraryShelves
 import io.github.aedev.flow.ui.screens.library.visibleContentSections
@@ -65,14 +67,17 @@ fun TvLibraryScreen(
             contentPadding = PaddingValues(bottom = flowBottomContentPadding(extra = 24.dp)),
             verticalArrangement = Arrangement.spacedBy(ShelfSpacing),
         ) {
-            item(key = "local-media") {
-                TextButton(onClick = onOpenLocalMedia) {
-                    Text(stringResource(R.string.local_media_title))
-                }
-            }
-            item(key = "subscriptions") {
-                TextButton(onClick = onOpenSubscriptions) {
-                    Text(stringResource(R.string.nav_subs))
+            item(key = "library-actions") {
+                FlowRow(
+                    modifier = Modifier.dpadFocusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    FilledTonalButton(onClick = onOpenSubscriptions) {
+                        Text(stringResource(R.string.top_bar_subscriptions_title))
+                    }
+                    FilledTonalButton(onClick = onOpenLocalMedia) {
+                        Text(stringResource(R.string.local_media_title))
+                    }
                 }
             }
             val hidden = hiddenSections ?: return@LazyColumn

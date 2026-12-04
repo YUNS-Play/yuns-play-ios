@@ -4,8 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.backup.ExportKind
+import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.data.playlist.PlaylistImport
 import io.github.aedev.flow.data.playlist.PlaylistListOrder
@@ -53,6 +57,7 @@ import io.github.aedev.flow.ui.components.library.message
 import io.github.aedev.flow.ui.components.shared.CollectionEditDialog
 import io.github.aedev.flow.ui.components.shared.DeleteCollectionDialog
 import io.github.aedev.flow.ui.components.shared.MediaKind
+import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
 import io.github.aedev.flow.ui.screens.music.MusicPlaylistsViewModel
 import io.github.aedev.flow.utils.PLAYLIST_FILE_MIME_TYPE
@@ -72,6 +77,7 @@ fun PlaylistsScreen(
     modifier: Modifier = Modifier,
     fixedKind: MediaKind? = null,
     titleRes: Int? = null,
+    onOpenSavedVideos: ((String) -> Unit)? = null,
     viewModel: PlaylistsViewModel = hiltViewModel(),
     musicViewModel: MusicPlaylistsViewModel = hiltViewModel(),
 ) {
@@ -203,6 +209,19 @@ fun PlaylistsScreen(
                     .padding(paddingValues),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                if (!isReordering && onOpenSavedVideos != null) {
+                    FlowRow(
+                        modifier = Modifier.padding(horizontal = 16.dp).dpadFocusGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(onClick = { onOpenSavedVideos(PlaylistRepository.WATCH_LATER_ID) }) {
+                            Text(stringResource(R.string.watch_later))
+                        }
+                        FilledTonalButton(onClick = { onOpenSavedVideos(PlaylistRepository.LIKED_VIDEOS_ID) }) {
+                            Text(stringResource(R.string.liked_videos))
+                        }
+                    }
+                }
                 if (!isReordering && contentKind != null) {
                     PlaylistLibraryFilterRow(
                         selectedKind = contentKind,
